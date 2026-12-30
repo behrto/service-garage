@@ -18,7 +18,7 @@ interface Draft {
 }
 
 /** Füllt einen Wartungseintrag aus Rechnungsfotos oder PDFs vor. Gespeichert wird erst nach Prüfung. */
-export function InvoiceImport() {
+export function useInvoiceImport() {
   const { maintenance } = useData()
   const [status, setStatus] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -36,14 +36,15 @@ export function InvoiceImport() {
     }
   }
 
-  return (
-    <>
+  return {
+    button: (
       <label className={`btn btn-primary ${status ? 'pointer-events-none opacity-50' : ''}`}>
-        <ScanText size={16} /> {status || 'Aus Rechnung übernehmen'}
+        <ScanText size={16} className="shrink-0" /> {status || 'Aus Rechnung übernehmen'}
         <input type="file" multiple className="sr-only" disabled={Boolean(status)} accept="image/*,.heic,.heif,application/pdf"
           onChange={(e) => { const files = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; if (files.length) void read(files) }} />
       </label>
-      {draft && (
+    ),
+    dialog: draft && (
         <Modal title="Erkannte Werte prüfen" onClose={() => setDraft(null)}>
           <p className="mb-3 text-sm text-muted">
             {draft.existing ? 'Zu diesem Termin gibt es schon einen Eintrag. Er wird ergänzt, nicht doppelt angelegt. ' : ''}
@@ -58,7 +59,6 @@ export function InvoiceImport() {
               setDraft(null)
             }} />
         </Modal>
-      )}
-    </>
-  )
+    ),
+  }
 }

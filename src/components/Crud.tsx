@@ -20,7 +20,7 @@ export const confirmRemove = (table: TableName, id: string, name: string) => {
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible }: {
+export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible, actions }: {
   table: K
   items: Tables[K][]
   fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])
@@ -34,6 +34,8 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
   noAdd?: boolean
   /** Einträge zeigen erst nach einem Klick auf den Titel ihre Details. */
   collapsible?: boolean
+  /** Weiterer Knopf neben „erfassen“, gleich groß. */
+  actions?: ReactNode
 }) {
   const [editing, setEditing] = useState<Partial<Tables[K]> | null>(null)
   const [open, setOpen] = useState<string[]>([])
@@ -41,7 +43,8 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
   return (
     <>
       {!noAdd && (
-        <div className="no-print mb-3 flex justify-end">
+        <div className={`no-print mb-3 ${actions ? 'grid grid-cols-2 gap-2 sm:ml-auto sm:w-fit [&>*]:justify-center [&>*]:text-center' : 'flex justify-end'}`}>
+          {actions}
           <button className="btn btn-primary" onClick={() => setEditing(template?.() ?? {})}><Plus size={16} /> {noun} erfassen</button>
         </div>
       )}

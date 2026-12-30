@@ -1,8 +1,8 @@
 import { Download, Paperclip, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Crud } from '../components/Crud'
-import { InvoiceImport } from '../components/InvoiceImport'
+import { useInvoiceImport } from '../components/InvoiceImport'
 import { Details, PageHeader, Stat, Tabs } from '../components/ui'
 import { maintenanceFields } from '../features/fields'
 import { useData, useTaskStates } from '../hooks/useData'
@@ -78,11 +78,12 @@ function Attachments({ entryId, date }: { entryId: string; date?: string }) {
 
 const newestFirst = (a: MaintenanceEntry, b: MaintenanceEntry) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')
 
-function EntryList({ items, category }: { items: MaintenanceEntry[]; category?: MaintenanceEntry['category'] }) {
+function EntryList({ items, category, actions }: { items: MaintenanceEntry[]; category?: MaintenanceEntry['category']; actions: ReactNode }) {
   const { vehicle } = useData()
   return (
     <Crud
       table="maintenance"
+      actions={actions}
       items={[...items].sort(newestFirst)}
       fields={maintenanceFields}
       noun={category ?? 'Wartung'}
@@ -116,7 +117,7 @@ function EntryList({ items, category }: { items: MaintenanceEntry[]; category?: 
   )
 }
 
-function OilPanel() {
+function OilPanel({ actions }: { actions: ReactNode }) {
   const { maintenance } = useData()
   const oil = useTaskStates().find((s) => s.task.linkOil)
   const intervals = oilIntervals(maintenance)
@@ -141,7 +142,7 @@ function OilPanel() {
           ))}
         </section>
       )}
-      <EntryList items={oilChanges(maintenance)} category="Ölwechsel" />
+      <EntryList items={oilChanges(maintenance)} category="Ölwechsel" actions={actions} />
     </>
   )
 }
@@ -149,13 +150,14 @@ function OilPanel() {
 export function Maintenance() {
   const { maintenance } = useData()
   const [tab, setTab] = useState<'Historie' | 'Ölwechsel'>('Historie')
+  // Der Zustand liegt hier, damit ein Reiterwechsel das Einlesen nicht abbricht.
+  const invoice = useInvoiceImport()
   return (
     <>
-      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst">
-        <InvoiceImport />
-      </PageHeader>
+      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst" />
       <Tabs tabs={['Historie', 'Ölwechsel'] as const} value={tab} onChange={setTab} />
-      {tab === 'Historie' ? <EntryList items={maintenance} /> : <OilPanel />}
+      {tab === 'Historie' ? <EntryList items={maintenance} actions={invoice.button} /> : <OilPanel actions={invoice.button} />}
+      {invoice.dialog}
     </>
   )
 }
