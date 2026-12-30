@@ -15,7 +15,11 @@ export function AccentPicker({ value, onChange }: { value: string; onChange: (he
         </button>
       ))}
       <label className="flex cursor-pointer flex-col items-center gap-2 text-xs">
-        <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className={`size-11 cursor-pointer rounded-full border border-line bg-transparent ${custom ? ring : ''}`} />
+        {/* Sieht aus wie die anderen Kreise; das eigentliche Farbfeld liegt unsichtbar darüber. */}
+        <span className={`relative grid size-11 place-items-center rounded-full ${custom ? ring : ''}`} style={{ background: custom ? value : 'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)' }}>
+          {custom && <Check size={18} className="text-white" />}
+          <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Eigene Farbe wählen" className="absolute inset-0 size-full cursor-pointer opacity-0" />
+        </span>
         Eigene
       </label>
     </div>

@@ -2,6 +2,7 @@ import { ScanText } from 'lucide-react'
 import { useState } from 'react'
 import { maintenanceFields } from '../features/fields'
 import { useData } from '../hooks/useData'
+import { isLoadError } from '../lib/staleApp'
 import { scanName } from '../lib/invoice/pdf'
 import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
 import { parseInvoice } from '../lib/invoice/parse'
@@ -31,7 +32,7 @@ export function useInvoiceImport() {
       const same = findSameEntry(maintenance, values)
       setDraft({ initial: same ? mergeEntry(same, values) : values, existing: Boolean(same), files: scan.files, pages: scan.pages })
     } catch (err) {
-      window.alert(`Die Datei konnte nicht gelesen werden: ${(err as Error)?.message ?? err}`)
+      if (!isLoadError(err)) window.alert(`Die Datei konnte nicht gelesen werden: ${(err as Error)?.message ?? err}`)
     } finally {
       setStatus('')
     }

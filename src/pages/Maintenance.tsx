@@ -9,6 +9,7 @@ import { maintenanceFields } from '../features/fields'
 import { useData, useTaskStates } from '../hooks/useData'
 import { average, oilChanges, oilIntervals } from '../lib/calc/oil'
 import { db } from '../lib/db'
+import { isLoadError } from '../lib/staleApp'
 import { scanName } from '../lib/invoice/pdf'
 import { photosToPdf } from '../lib/invoice/read'
 import { fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
@@ -45,7 +46,7 @@ function Attachments({ entryId, title, date }: { entryId: string; title: string;
       try {
         await save('attachments', { entryId, ...(await photosToPdf(photos, scanName(title, date))) })
       } catch (err) {
-        window.alert(`Der Scan konnte nicht gespeichert werden: ${(err as Error)?.message ?? err}`)
+        if (!isLoadError(err)) window.alert(`Der Scan konnte nicht gespeichert werden: ${(err as Error)?.message ?? err}`)
       } finally {
         setBusy(false)
       }

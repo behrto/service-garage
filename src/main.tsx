@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { offerReloadOnLoadError } from './lib/staleApp'
 import { applyCachedAccent } from './lib/theme'
 import './styles/index.css'
 
@@ -8,6 +9,7 @@ import './styles/index.css'
 navigator.storage?.persist?.().catch(() => {})
 
 applyCachedAccent()
+offerReloadOnLoadError()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
