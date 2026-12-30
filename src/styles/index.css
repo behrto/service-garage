@@ -29,7 +29,11 @@ body {
   .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm font-medium transition hover:border-accent/60 hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply border-accent bg-accent text-accent-fg hover:brightness-110; }
   .btn-icon { @apply p-2; }
-  .input { @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent sm:text-sm; }
+  .input { @apply w-full min-w-0 rounded-lg border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent sm:text-sm; }
+  input.input, select.input { @apply h-[2.625rem] sm:h-[2.375rem]; }
+  /* Safari auf dem iPhone gibt Datumsfeldern sonst eine eigene Breite und Höhe. */
+  input.input[type='date'] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; }
+  input.input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; }
 }
 
 @media print {

@@ -86,7 +86,7 @@ export function Dashboard() {
               <p className="text-sm text-muted">Erstzulassung: {fmtDate(vehicle.firstRegistration)}</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="w-full border-t border-line pt-3 sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
             <p className="text-xs uppercase tracking-wider text-muted">Gesamtlaufleistung</p>
             <p className="text-3xl font-bold">{fmtKm(vehicle.currentKm)}</p>
             <p className="text-xs text-muted">Stand {fmtDate(vehicle.kmDate)}</p>

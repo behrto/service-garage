@@ -56,7 +56,7 @@ export function EntityForm<T extends object>({ fields, initial, onSubmit, submit
             </label>
           )
         return (
-          <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
+          <div key={f.key} className={f.type === 'textarea' ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
             <label htmlFor={id} className="mb-1 block text-xs font-medium text-muted">{f.label}{f.required && ' *'}</label>
             {f.type === 'textarea' ? (
               <textarea {...common} rows={2} onChange={(e) => set(f.key, e.target.value)} />

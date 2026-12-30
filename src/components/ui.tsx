@@ -62,7 +62,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly T[]; value: T; onChange: (t: T) => void }) {
   return (
-    <div className="no-print mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
+    <div className="no-print mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:flex">
       {tabs.map((t) => (
         <button key={t} onClick={() => onChange(t)} className={`cursor-pointer whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium ${t === value ? 'bg-accent text-accent-fg' : 'text-muted hover:text-zinc-100'}`}>
           {t}
