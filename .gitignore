@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+*.log
+# Private Backups gehören nie ins Repository
+*meine-daten*.json
+service-garage-backup*.json

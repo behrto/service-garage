@@ -1,0 +1,155 @@
+export interface Base {
+  id: string
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string
+}
+
+export const MAINTENANCE_CATEGORIES = ['Ölwechsel', 'Inspektion', 'Reparatur', 'Reifen', 'Bremsen', 'Zubehör', 'Sonstiges'] as const
+export type MaintenanceCategory = (typeof MAINTENANCE_CATEGORIES)[number]
+
+export const COST_CATEGORIES = ['Kraftstoff', 'Ölwechsel', 'Inspektionen', 'Reifen', 'Bremsen', 'Reparaturen', 'Fahrzeugpflege', 'Zubehör', 'Sonstiges'] as const
+export type CostCategory = (typeof COST_CATEGORIES)[number]
+
+export interface Vehicle extends Base {
+  make?: string
+  model?: string
+  generation?: string
+  modelYear?: number
+  firstRegistration?: string
+  handoverDate?: string
+  handoverKm?: number
+  engine?: string
+  powerPs?: number
+  transmission?: string
+  drivetrain?: string
+  fuel?: string
+  color?: string
+  interior?: string
+  equipment?: string
+  currentKm?: number
+  kmDate?: string
+  annualKm?: number
+  consumption?: number
+  drivingProfile?: string
+}
+
+export interface MaintenanceEntry extends Base {
+  title: string
+  category: MaintenanceCategory
+  date?: string
+  km?: number
+  kmApprox?: boolean
+  cost?: number
+  workshop?: string
+  parts?: string
+  notes?: string
+  oilBrand?: string
+  oilSpec?: string
+  oilApproval?: string
+  oilAmount?: number
+  oilFilter?: string
+}
+
+export interface Attachment extends Base {
+  entryId: string
+  name: string
+  mime: string
+  size: number
+  dataUrl: string
+}
+
+export type Priority = 'hoch' | 'mittel' | 'niedrig'
+
+export interface RecurringTask extends Base {
+  title: string
+  category: string
+  kmMin?: number
+  kmMax?: number
+  months?: number
+  monthsMax?: number
+  lastDate?: string
+  lastKm?: number
+  priority: Priority
+  notes?: string
+  /** Letzte Durchführung wird aus den Ölwechseln der Wartungshistorie übernommen. */
+  linkOil?: boolean
+}
+
+export interface WheelSet extends Base {
+  name: string
+  mounted?: boolean
+  season?: string
+  rim?: string
+  rimSize?: string
+  offset?: string
+  boltPattern?: string
+  color?: string
+  tireModel?: string
+  tireSize?: string
+  pressureFront?: number
+  pressureRear?: number
+  dot?: string
+  storage?: string
+  notes?: string
+}
+
+export interface TireChange extends Base {
+  date: string
+  km: number
+  wheelSetId: string
+  cost?: number
+  workshop?: string
+  notes?: string
+}
+
+export interface TireMeasurement extends Base {
+  date: string
+  km?: number
+  wheelSetId: string
+  fl?: number
+  fr?: number
+  rl?: number
+  rr?: number
+  pressureFront?: number
+  pressureRear?: number
+  notes?: string
+}
+
+export interface BrakeRecord extends Base {
+  date: string
+  km?: number
+  axle: 'vorne' | 'hinten'
+  part: 'Beläge' | 'Scheiben'
+  action: 'Kontrolle' | 'Wechsel'
+  condition?: string
+  thickness?: number
+  cost?: number
+  notes?: string
+}
+
+export interface CareEntry extends Base {
+  type: string
+  date: string
+  km?: number
+  products?: string
+  cost?: number
+  notes?: string
+}
+
+export interface Expense extends Base {
+  category: CostCategory
+  date: string
+  amount: number
+  km?: number
+  liters?: number
+  notes?: string
+}
+
+export interface Settings extends Base {
+  accent: string
+  soonKm: number
+  soonDays: number
+  setupDone: boolean
+  lastBackup?: string
+}

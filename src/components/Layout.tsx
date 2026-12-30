@@ -1,0 +1,55 @@
+import { CarFront, CircleDot, Gauge, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+
+const NAV = [
+  { to: '/', label: 'Dashboard', short: 'Start', icon: LayoutDashboard },
+  { to: '/wartung', label: 'Wartungshistorie', short: 'Wartung', icon: History },
+  { to: '/aufgaben', label: 'Wiederkehrende Aufgaben', short: 'Aufgaben', icon: ListChecks },
+  { to: '/reifen', label: 'Reifen & Bremsen', short: 'Reifen', icon: CircleDot },
+  { to: '/pflege', label: 'Fahrzeugpflege', short: 'Pflege', icon: Sparkles },
+  { to: '/kosten', label: 'Kosten & Auswertungen', short: 'Kosten', icon: Wallet },
+  { to: '/fahrzeug', label: 'Fahrzeugdaten', short: 'Fahrzeug', icon: CarFront },
+  { to: '/einstellungen', label: 'Einstellungen & Export', short: 'Einstellungen', icon: Settings },
+]
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition ${isActive ? 'border-accent bg-raised text-zinc-100' : 'border-transparent text-muted hover:bg-raised/60 hover:text-zinc-100'}`
+
+export function Layout() {
+  const [more, setMore] = useState(false)
+  const { pathname } = useLocation()
+  const tab = (active: boolean) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] ${active ? 'text-accent-text' : 'text-muted'}`
+  return (
+    <div className="min-h-dvh lg:flex">
+      <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-line bg-surface p-3 lg:block">
+        <div className="flex items-center gap-2 px-3 py-4 text-lg font-bold tracking-tight">
+          <Gauge className="text-accent-text" /> Service Garage
+        </div>
+        <nav className="space-y-1">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === '/'} className={linkClass}><Icon size={18} /> {label}</NavLink>
+          ))}
+        </nav>
+      </aside>
+      <main className="mx-auto w-full min-w-0 max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
+        <Outlet />
+      </main>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {more && (
+          <div className="grid gap-1 border-b border-line p-2 sm:grid-cols-2">
+            {NAV.slice(4).map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} className={linkClass} onClick={() => setMore(false)}><Icon size={18} /> {label}</NavLink>
+            ))}
+          </div>
+        )}
+        <div className="flex">
+          {NAV.slice(0, 4).map(({ to, short, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === '/'} onClick={() => setMore(false)} className={({ isActive }) => tab(isActive)}><Icon size={20} />{short}</NavLink>
+          ))}
+          <button className={tab(NAV.slice(4).some((n) => n.to === pathname))} onClick={() => setMore(!more)} aria-expanded={more}><MoreHorizontal size={20} />Mehr</button>
+        </div>
+      </nav>
+    </div>
+  )
+}

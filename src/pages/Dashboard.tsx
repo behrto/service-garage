@@ -1,0 +1,128 @@
+import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { EntityForm } from '../components/EntityForm'
+import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
+import { useCosts, useData, useTaskStates } from '../hooks/useData'
+import type { TaskState } from '../lib/calc/tasks'
+import { downloadBackup } from '../lib/export'
+import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
+import { save } from '../lib/repo'
+import { dueText } from './taskText'
+import { vehicleFields } from '../features/fields'
+
+function TaskList({ title, items, empty }: { title: string; items: TaskState[]; empty: string }) {
+  return (
+    <section className="card">
+      <h2 className="mb-3 font-semibold">{title} <span className="text-muted">({items.length})</span></h2>
+      {!items.length && <p className="text-sm text-muted">{empty}</p>}
+      <ul className="divide-y divide-line">
+        {items.map((s) => (
+          <li key={s.task.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <Link to="/aufgaben" className="min-w-0 hover:text-accent-text">
+              <span className="block text-sm font-medium">{s.task.title}</span>
+              <span className="text-xs text-muted">{dueText(s)}</span>
+            </Link>
+            <StatusBadge status={s.status} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function Dashboard() {
+  const data = useData()
+  const { vehicle, settings } = data
+  const states = useTaskStates()
+  const costs = useCosts()
+  const [editKm, setEditKm] = useState(false)
+
+  const of = (...status: TaskState['status'][]) => states.filter((s) => status.includes(s.status))
+  const oil = states.find((s) => s.task.linkOil)
+  const next = states.find((s) => s.dueKm !== undefined || s.dueDate !== undefined)
+  const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ')
+
+  const activities = [
+    ...data.maintenance.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.title, kind: 'Wartung' })),
+    ...data.tireChanges.map((e) => ({ id: e.id, date: e.date, km: e.km, text: 'Reifenwechsel', kind: 'Reifen' })),
+    ...data.brakes.map((e) => ({ id: e.id, date: e.date, km: e.km, text: `${e.action} ${e.part} ${e.axle}`, kind: 'Bremsen' })),
+    ...data.care.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.type, kind: 'Pflege' })),
+  ].sort((a, b) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 6)
+
+  const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0
+  const backupDue = hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
+
+  return (
+    <>
+      <PageHeader title="Dashboard" />
+      {backupDue && (
+        <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-400/40">
+          <p className="text-sm">{settings.lastBackup ? `Letztes Backup am ${fmtDate(settings.lastBackup)}.` : 'Du hast noch kein Backup erstellt.'} Deine Daten liegen nur in diesem Browser.</p>
+          <button className="btn" onClick={downloadBackup}>Backup jetzt speichern</button>
+        </div>
+      )}
+
+      <section className="card mb-4 border-l-4 border-l-accent">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <CarFront size={40} className="text-accent-text" />
+            <div>
+              <h2 className="text-xl font-semibold">{name || <Link to="/fahrzeug" className="underline">Fahrzeug anlegen</Link>}</h2>
+              <p className="text-sm text-muted">
+                {[vehicle.engine, vehicle.powerPs && `${vehicle.powerPs} PS`, vehicle.transmission].filter(Boolean).join(' · ')}
+              </p>
+              <p className="text-sm text-muted">Erstzulassung: {fmtDate(vehicle.firstRegistration)}</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs uppercase tracking-wider text-muted">Gesamtlaufleistung</p>
+            <p className="text-3xl font-bold">{fmtKm(vehicle.currentKm)}</p>
+            <p className="text-xs text-muted">Stand {fmtDate(vehicle.kmDate)}</p>
+            <button className="btn mt-2" onClick={() => setEditKm(true)}><Gauge size={15} /> km aktualisieren</button>
+          </div>
+        </div>
+      </section>
+
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? fmtKm(oil.dueKm) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />
+        <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />
+        <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />
+        <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />
+        <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={costs.missing ? `${costs.missing} Wartung(en) ohne Kostenangabe` : 'alle erfassten Ausgaben'} />
+        <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TaskList title="Überfällig" items={of('overdue')} empty="Nichts überfällig." />
+        <TaskList title="Demnächst fällig" items={of('soon')} empty="In nächster Zeit steht nichts an." />
+        <TaskList title="Noch offen" items={of('never', 'open')} empty="Keine offenen Aufgaben." />
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Letzte Aktivitäten</h2>
+          {!activities.length && <Empty>Noch keine Einträge.</Empty>}
+          <ul className="divide-y divide-line">
+            {activities.map((a) => (
+              <li key={a.id} className="flex justify-between gap-3 py-2.5 text-sm">
+                <span><span className="block font-medium">{a.text}</span><span className="text-xs text-muted">{a.kind} · {fmtDate(a.date)}</span></span>
+                <span className="shrink-0 text-muted">{fmtKm(a.km)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {editKm && (
+        <Modal title="Kilometerstand aktualisieren" onClose={() => setEditKm(false)}>
+          <EntityForm
+            fields={vehicleFields.filter((f) => f.key === 'currentKm' || f.key === 'kmDate')}
+            initial={{ ...vehicle, kmDate: today() }}
+            onSubmit={async (v) => {
+              await save('vehicle', v)
+              setEditKm(false)
+            }}
+          />
+        </Modal>
+      )}
+    </>
+  )
+}

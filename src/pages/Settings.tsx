@@ -1,0 +1,73 @@
+import { Download, FileSpreadsheet, Printer, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AccentPicker } from '../components/AccentPicker'
+import { EntityForm } from '../components/EntityForm'
+import { ImportButton } from '../components/ImportButton'
+import { PageHeader } from '../components/ui'
+import { useData } from '../hooks/useData'
+import { db } from '../lib/db'
+import { downloadBackup, downloadCsv, downloadXlsx, sheets } from '../lib/export'
+import { fmtDate } from '../lib/format'
+import { patchSettings } from '../lib/repo'
+
+export function Settings() {
+  const data = useData()
+  const all = sheets(data)
+  const [csv, setCsv] = useState('Wartung')
+  const [busy, setBusy] = useState(false)
+
+  async function wipe() {
+    if (!window.confirm('Wirklich ALLE Daten in diesem Browser löschen? Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.')) return
+    await db.delete()
+    window.location.reload()
+  }
+
+  return (
+    <>
+      <PageHeader title="Einstellungen & Datenexport" />
+      <div className="space-y-4">
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Akzentfarbe</h2>
+          <AccentPicker value={data.settings.accent} onChange={(accent) => patchSettings({ accent })} />
+        </section>
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Erinnerungen</h2>
+          <EntityForm
+            fields={[{ key: 'soonKm', label: 'Vorwarnung in Kilometern', type: 'number', required: true }, { key: 'soonDays', label: 'Vorwarnung in Tagen', type: 'number', required: true }]}
+            initial={data.settings}
+            onSubmit={({ soonKm, soonDays }) => patchSettings({ soonKm, soonDays })}
+          />
+        </section>
+        <section className="card">
+          <h2 className="font-semibold">Backup & Wiederherstellung</h2>
+          <p className="mb-3 mt-1 text-sm text-muted">Enthält alle Daten inklusive Anhängen. Letztes Backup: {fmtDate(data.settings.lastBackup)}</p>
+          <div className="flex flex-wrap items-start gap-2">
+            <button className="btn btn-primary" onClick={downloadBackup}><Download size={16} /> JSON-Backup speichern</button>
+            <ImportButton />
+          </div>
+        </section>
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Export</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn" disabled={busy} onClick={async () => {
+              setBusy(true)
+              try { await downloadXlsx(all) } catch (e) { window.alert(`Excel-Export fehlgeschlagen: ${(e as Error).message}`) } finally { setBusy(false) }
+            }}><FileSpreadsheet size={16} /> {busy ? 'Erstelle …' : 'Excel (.xlsx)'}</button>
+            <Link to="/bericht" className="btn"><Printer size={16} /> Druckansicht / PDF</Link>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select className="input max-w-60" value={csv} onChange={(e) => setCsv(e.target.value)} aria-label="Tabelle für CSV">
+              {all.map((s) => <option key={s.name}>{s.name}</option>)}
+            </select>
+            <button className="btn" onClick={() => downloadCsv(all.find((s) => s.name === csv)!)}><Download size={16} /> CSV speichern</button>
+          </div>
+        </section>
+        <section className="card border-red-400/30">
+          <h2 className="mb-3 font-semibold">Zurücksetzen</h2>
+          <button className="btn" onClick={wipe}><Trash2 size={16} /> Alle Daten löschen</button>
+        </section>
+      </div>
+    </>
+  )
+}

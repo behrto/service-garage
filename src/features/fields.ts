@@ -1,0 +1,139 @@
+/** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
+import { COST_CATEGORIES, MAINTENANCE_CATEGORIES, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
+
+export interface Field<T = object> {
+  key: keyof T & string
+  label: string
+  type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'checkbox'
+  options?: readonly (string | { value: string; label: string })[]
+  suggestions?: readonly string[]
+  required?: boolean
+  placeholder?: string
+  show?: (values: Record<string, unknown>) => boolean
+}
+
+const isOil = (v: Record<string, unknown>) => v.category === 'Ölwechsel'
+
+export const maintenanceFields: Field<MaintenanceEntry>[] = [
+  { key: 'title', label: 'Maßnahme', required: true },
+  { key: 'category', label: 'Kategorie', type: 'select', options: MAINTENANCE_CATEGORIES, required: true },
+  { key: 'date', label: 'Datum', type: 'date' },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'kmApprox', label: 'Kilometerstand ist ungefähr', type: 'checkbox' },
+  { key: 'cost', label: 'Kosten (€)', type: 'number' },
+  { key: 'workshop', label: 'Werkstatt' },
+  { key: 'oilBrand', label: 'Ölmarke', show: isOil },
+  { key: 'oilSpec', label: 'Ölspezifikation / Viskosität', show: isOil },
+  { key: 'oilApproval', label: 'Herstellerfreigabe', show: isOil },
+  { key: 'oilAmount', label: 'Ölmenge (Liter)', type: 'number', show: isOil },
+  { key: 'oilFilter', label: 'Ölfilter', show: isOil },
+  { key: 'parts', label: 'Ersatzteile und Materialien', type: 'textarea' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const taskFields: Field<RecurringTask>[] = [
+  { key: 'title', label: 'Bezeichnung', required: true },
+  { key: 'category', label: 'Kategorie', required: true },
+  { key: 'priority', label: 'Priorität', type: 'select', options: ['hoch', 'mittel', 'niedrig'], required: true },
+  { key: 'kmMin', label: 'Intervall km (ab)', type: 'number' },
+  { key: 'kmMax', label: 'Intervall km (spätestens)', type: 'number' },
+  { key: 'months', label: 'Intervall Monate (ab)', type: 'number' },
+  { key: 'monthsMax', label: 'Intervall Monate (spätestens)', type: 'number' },
+  { key: 'lastDate', label: 'Letzte Durchführung', type: 'date' },
+  { key: 'lastKm', label: 'Kilometerstand dabei', type: 'number' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const wheelSetFields: Field<WheelSet>[] = [
+  { key: 'name', label: 'Bezeichnung', required: true },
+  { key: 'season', label: 'Saison', type: 'select', options: ['Sommer', 'Winter', 'Ganzjahr'] },
+  { key: 'rim', label: 'Felge' },
+  { key: 'rimSize', label: 'Felgengröße' },
+  { key: 'offset', label: 'Einpresstiefe (ET)' },
+  { key: 'boltPattern', label: 'Lochkreis' },
+  { key: 'color', label: 'Farbe' },
+  { key: 'tireModel', label: 'Reifen' },
+  { key: 'tireSize', label: 'Reifengröße' },
+  { key: 'pressureFront', label: 'Richtdruck vorne (bar)', type: 'number' },
+  { key: 'pressureRear', label: 'Richtdruck hinten (bar)', type: 'number' },
+  { key: 'dot', label: 'DOT (WWJJ)', placeholder: 'z. B. 1230' },
+  { key: 'storage', label: 'Einlagerung / Lagerort' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const tireChangeFields = (sets: WheelSet[]): Field<TireChange>[] => [
+  { key: 'date', label: 'Datum', type: 'date', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number', required: true },
+  { key: 'wheelSetId', label: 'Montierter Radsatz', type: 'select', options: sets.map((s) => ({ value: s.id, label: s.name })), required: true },
+  { key: 'cost', label: 'Kosten (€)', type: 'number' },
+  { key: 'workshop', label: 'Werkstatt' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const measurementFields = (sets: WheelSet[]): Field<TireMeasurement>[] => [
+  { key: 'date', label: 'Datum', type: 'date', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'wheelSetId', label: 'Radsatz', type: 'select', options: sets.map((s) => ({ value: s.id, label: s.name })), required: true },
+  { key: 'fl', label: 'Profil vorne links (mm)', type: 'number' },
+  { key: 'fr', label: 'Profil vorne rechts (mm)', type: 'number' },
+  { key: 'rl', label: 'Profil hinten links (mm)', type: 'number' },
+  { key: 'rr', label: 'Profil hinten rechts (mm)', type: 'number' },
+  { key: 'pressureFront', label: 'Druck vorne (bar)', type: 'number' },
+  { key: 'pressureRear', label: 'Druck hinten (bar)', type: 'number' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const brakeFields: Field<BrakeRecord>[] = [
+  { key: 'date', label: 'Datum', type: 'date', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'part', label: 'Bauteil', type: 'select', options: ['Beläge', 'Scheiben'], required: true },
+  { key: 'axle', label: 'Achse', type: 'select', options: ['vorne', 'hinten'], required: true },
+  { key: 'action', label: 'Art', type: 'select', options: ['Kontrolle', 'Wechsel'], required: true },
+  { key: 'condition', label: 'Zustand' },
+  { key: 'thickness', label: 'Reststärke (mm)', type: 'number' },
+  { key: 'cost', label: 'Kosten (€) – nur hier oder in der Wartungshistorie erfassen', type: 'number' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const CARE_TYPES = ['Außenwäsche', 'Felgenreinigung', 'Innenraumreinigung', 'Lederpflege', 'Alcantara-Pflege', 'Scheibenreinigung', 'Kunststoffpflege', 'Lackversiegelung', 'Unterbodenwäsche', 'Türdichtungspflege']
+
+export const careFields: Field<CareEntry>[] = [
+  { key: 'type', label: 'Pflege', suggestions: CARE_TYPES, required: true },
+  { key: 'date', label: 'Datum', type: 'date', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'products', label: 'Verwendete Produkte', type: 'textarea' },
+  { key: 'cost', label: 'Kosten (€)', type: 'number' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const expenseFields: Field<Expense>[] = [
+  { key: 'category', label: 'Kategorie', type: 'select', options: COST_CATEGORIES, required: true },
+  { key: 'date', label: 'Datum', type: 'date', required: true },
+  { key: 'amount', label: 'Betrag (€)', type: 'number', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'liters', label: 'Getankte Liter', type: 'number', show: (v) => v.category === 'Kraftstoff' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+export const vehicleFields: Field<Vehicle>[] = [
+  { key: 'make', label: 'Hersteller' },
+  { key: 'model', label: 'Modell' },
+  { key: 'generation', label: 'Modellgeneration' },
+  { key: 'modelYear', label: 'Modelljahr', type: 'number' },
+  { key: 'firstRegistration', label: 'Erstzulassung', type: 'date' },
+  { key: 'handoverDate', label: 'Fahrzeugübernahme', type: 'date' },
+  { key: 'handoverKm', label: 'km-Stand bei Übernahme', type: 'number' },
+  { key: 'engine', label: 'Motor' },
+  { key: 'powerPs', label: 'Leistung (PS)', type: 'number' },
+  { key: 'transmission', label: 'Getriebe' },
+  { key: 'drivetrain', label: 'Antrieb' },
+  { key: 'fuel', label: 'Kraftstoff' },
+  { key: 'color', label: 'Außenfarbe' },
+  { key: 'interior', label: 'Innenausstattung' },
+  { key: 'equipment', label: 'Ausstattung' },
+  { key: 'currentKm', label: 'Aktueller Kilometerstand', type: 'number' },
+  { key: 'kmDate', label: 'Stichtag Kilometerstand', type: 'date' },
+  { key: 'annualKm', label: 'Geschätzte Jahresfahrleistung (km)', type: 'number' },
+  { key: 'consumption', label: 'Ø Verbrauch (l/100 km)', type: 'number' },
+  { key: 'drivingProfile', label: 'Fahrprofil', type: 'textarea' },
+]

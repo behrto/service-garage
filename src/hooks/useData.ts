@@ -1,0 +1,51 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { createContext, useContext } from 'react'
+import { db, type TableName, type Tables } from '../lib/db'
+import { defaultSettings, defaultVehicle } from '../data/defaults'
+import { today } from '../lib/format'
+import { collectCosts, summarize } from '../lib/calc/costs'
+import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
+
+type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
+export type Data = Lists & { vehicle: Tables['vehicle']; settings: Tables['settings'] }
+
+const alive = async <T extends { deletedAt?: string }>(q: Promise<T[]>) => (await q).filter((r) => !r.deletedAt)
+
+export function useLoadData(): Data | undefined {
+  return useLiveQuery(async () => {
+    const vehicle = (await db.vehicle.get('vehicle')) ?? defaultVehicle()
+    return {
+      vehicle,
+      settings: (await db.settings.get('settings')) ?? defaultSettings(),
+      maintenance: await alive(db.maintenance.toArray()),
+      tasks: (await alive(db.tasks.toArray())).map((t) => gearboxTitle(t, vehicle.transmission)),
+      wheelSets: await alive(db.wheelSets.toArray()),
+      tireChanges: await alive(db.tireChanges.toArray()),
+      measurements: await alive(db.measurements.toArray()),
+      brakes: await alive(db.brakes.toArray()),
+      care: await alive(db.care.toArray()),
+      expenses: await alive(db.expenses.toArray()),
+    }
+  })
+}
+
+export const DataContext = createContext<Data | null>(null)
+
+export function useData() {
+  const data = useContext(DataContext)
+  if (!data) throw new Error('DataContext fehlt')
+  return data
+}
+
+export function useTaskStates() {
+  const { tasks, vehicle, settings, maintenance } = useData()
+  return evaluateTasks(tasks, { today: today(), currentKm: vehicle.currentKm, annualKm: vehicle.annualKm, soonKm: settings.soonKm, soonDays: settings.soonDays, maintenance })
+}
+
+export function useCosts() {
+  const data = useData()
+  const { currentKm, handoverKm } = data.vehicle
+  const drivenKm = currentKm === undefined ? undefined : currentKm - (handoverKm ?? 0)
+  const missing = data.maintenance.filter((e) => e.cost === undefined).length
+  return { missing, items: collectCosts(data), ...summarize(collectCosts(data), today(), drivenKm), drivenKm }
+}

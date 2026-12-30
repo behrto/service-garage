@@ -1,0 +1,136 @@
+import { Download, Paperclip, X } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { Crud } from '../components/Crud'
+import { Details, PageHeader, Stat, Tabs } from '../components/ui'
+import { maintenanceFields } from '../features/fields'
+import { useData, useTaskStates } from '../hooks/useData'
+import { average, oilChanges, oilIntervals } from '../lib/calc/oil'
+import { db } from '../lib/db'
+import { fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
+import { remove, save } from '../lib/repo'
+import type { MaintenanceEntry } from '../types'
+import { dueText } from './taskText'
+
+const MAX_FILE = 8 * 1024 * 1024
+
+const readDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result as string)
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(file)
+  })
+
+function Attachments({ entryId }: { entryId: string }) {
+  const files = useLiveQuery(() => db.attachments.where('entryId').equals(entryId).toArray(), [entryId]) ?? []
+  async function add(list: FileList) {
+    for (const file of list) {
+      if (file.size > MAX_FILE) {
+        window.alert(`„${file.name}“ ist größer als 8 MB.`)
+        continue
+      }
+      try {
+        await save('attachments', { entryId, name: file.name, mime: file.type, size: file.size, dataUrl: await readDataUrl(file) })
+      } catch (err) {
+        window.alert(`Anhang konnte nicht gespeichert werden: ${(err as Error).message}`)
+      }
+    }
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      {files.map((f) => (
+        <span key={f.id} className="inline-flex items-center gap-1 rounded-lg border border-line bg-raised pl-3 text-xs">
+          <a href={f.dataUrl} download={f.name} className="flex items-center gap-1.5 py-1.5 hover:text-accent-text"><Download size={13} />{f.name}</a>
+          <button className="no-print cursor-pointer p-1.5 text-muted hover:text-red-300" aria-label={`${f.name} entfernen`} onClick={() => window.confirm(`„${f.name}“ entfernen?`) && remove('attachments', f.id)}><X size={13} /></button>
+        </span>
+      ))}
+      <label className="btn no-print text-xs">
+        <Paperclip size={14} /> Rechnung / Dokument anhängen
+        <input type="file" multiple className="sr-only" accept="image/*,application/pdf" onChange={async (e) => { const input = e.currentTarget; if (input.files) await add(input.files); input.value = '' }} />
+      </label>
+    </div>
+  )
+}
+
+const newestFirst = (a: MaintenanceEntry, b: MaintenanceEntry) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')
+
+function EntryList({ items, category }: { items: MaintenanceEntry[]; category?: MaintenanceEntry['category'] }) {
+  const { vehicle } = useData()
+  return (
+    <Crud
+      table="maintenance"
+      items={[...items].sort(newestFirst)}
+      fields={maintenanceFields}
+      noun={category ?? 'Wartung'}
+      template={() => ({ date: today(), km: vehicle.currentKm, category, title: category ?? '' })}
+      title={(e) => e.title}
+      empty="Noch keine Einträge."
+      render={(e) => (
+        <>
+          <p className="text-sm text-muted">{e.category} · {fmtDate(e.date)} · {e.kmApprox && 'ca. '}{fmtKm(e.km)}</p>
+          <Details
+            items={[
+              ['Kosten', fmtEur(e.cost)],
+              ['Werkstatt', e.workshop ?? NA],
+              ...(e.category === 'Ölwechsel'
+                ? ([
+                    ['Ölmarke', e.oilBrand ?? NA],
+                    ['Spezifikation', e.oilSpec ?? NA],
+                    ['Herstellerfreigabe', e.oilApproval ?? NA],
+                    ['Ölmenge', e.oilAmount === undefined ? NA : `${fmtNum(e.oilAmount)} l`],
+                    ['Ölfilter', e.oilFilter ?? NA],
+                  ] as [string, string][])
+                : []),
+              ['Teile / Material', e.parts ?? NA],
+              ...(e.notes ? ([['Notizen', e.notes]] as [string, string][]) : []),
+            ]}
+          />
+          <Attachments entryId={e.id} />
+        </>
+      )}
+    />
+  )
+}
+
+function OilPanel() {
+  const { maintenance } = useData()
+  const oil = useTaskStates().find((s) => s.task.linkOil)
+  const intervals = oilIntervals(maintenance)
+  const avg = average(intervals.map((i) => i.km))
+  const max = Math.max(1, ...intervals.map((i) => i.km))
+  const next = oil?.dueKm === undefined ? 'offen' : oil.latestKm !== oil.dueKm ? `${fmtNum(oil.dueKm)}–${fmtKm(oil.latestKm)}` : fmtKm(oil.dueKm)
+  return (
+    <>
+      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+        <Stat label="Nächster Ölwechsel" value={next} hint={oil ? dueText(oil) : undefined} />
+        <Stat label="Spätestens am" value={oil?.latestDate ? fmtDate(oil.latestDate) : 'offen'} hint={oil?.forecast ? `Kilometerprognose: ca. ${fmtDate(oil.forecast)}` : 'Für die Prognose Jahresfahrleistung eintragen'} />
+        <Stat label="Ø Wechselintervall" value={avg === undefined ? '–' : fmtKm(Math.round(avg))} hint={`${oilChanges(maintenance).length} Ölwechsel erfasst`} />
+      </div>
+      {intervals.length > 0 && (
+        <section className="card mb-4">
+          <h2 className="mb-3 font-semibold">Tatsächliche Intervalle</h2>
+          {intervals.map((i) => (
+            <div key={i.to.id} className="mb-3 text-sm">
+              <div className="flex justify-between gap-2"><span>{fmtKm(i.from.km)} → {fmtKm(i.to.km)}</span><strong>{i.approx && 'ca. '}{fmtKm(i.km)}</strong></div>
+              <div className="mt-1 h-2 rounded-full bg-raised"><div className="h-2 rounded-full bg-accent" style={{ width: `${(i.km / max) * 100}%` }} /></div>
+            </div>
+          ))}
+        </section>
+      )}
+      <EntryList items={oilChanges(maintenance)} category="Ölwechsel" />
+    </>
+  )
+}
+
+export function Maintenance() {
+  const { maintenance } = useData()
+  const [tab, setTab] = useState<'Historie' | 'Ölwechsel'>('Historie')
+  return (
+    <>
+      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst" />
+      <Tabs tabs={['Historie', 'Ölwechsel'] as const} value={tab} onChange={setTab} />
+      {tab === 'Historie' ? <EntryList items={maintenance} /> : <OilPanel />}
+    </>
+  )
+}
