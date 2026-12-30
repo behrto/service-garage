@@ -25,7 +25,7 @@ export default function MileageChart({ points }: { points: KmPoint[] }) {
             labelFormatter={(t) => fmtDate(new Date(Number(t)).toISOString())}
             formatter={(v) => fmtKm(Number(v))}
           />
-          <Line dataKey="km" name="Stand" stroke="var(--accent)" strokeWidth={2} dot={{ r: 4, fill: 'var(--accent)' }} isAnimationActive={false} />
+          <Line dataKey="km" name="Stand" stroke="var(--accent)" strokeWidth={2} dot={{ r: 4, fill: 'var(--accent)' }} animationDuration={1100} animationEasing="cubic-bezier(0.85,0,0.15,1)" />
         </LineChart>
       </ResponsiveContainer>
       <details className="mt-2 text-sm">

@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, CircleDashed, Clock, HelpCircle, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { STATUS_LABEL, type TaskStatus } from '../lib/calc/tasks'
+import { AnimatedValue } from './motion'
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
@@ -21,7 +22,7 @@ export function Stat({ label, value, hint, icon }: { label: string; value: React
         {label}
         <span className="text-accent-text">{icon}</span>
       </div>
-      <div className="mt-2 text-xl font-semibold sm:text-2xl">{value}</div>
+      <div className="mt-2 text-xl font-semibold sm:text-2xl"><AnimatedValue value={value} /></div>
       {hint && <div className="mt-1 text-sm text-muted">{hint}</div>}
     </div>
   )
@@ -61,10 +62,25 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly T[]; value: T; onChange: (t: T) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState<{ width: number; height: number; transform: string }>()
+  // Die farbige Fläche liegt hinter dem gewählten Reiter und gleitet beim Wechsel dorthin.
+  useLayoutEffect(() => {
+    const box = ref.current!
+    const measure = () => {
+      const active = box.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (active) setPill({ width: active.offsetWidth, height: active.offsetHeight, transform: `translate(${active.offsetLeft}px, ${active.offsetTop}px)` })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [value])
   return (
-    <div className="no-print mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:flex">
+    <div ref={ref} className="no-print relative mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:flex">
+      {pill && <span aria-hidden="true" className="tab-pill pointer-events-none absolute left-0 top-0 rounded-lg bg-accent transition-all duration-200 ease-out" style={pill} />}
       {tabs.map((t) => (
-        <button key={t} onClick={() => onChange(t)} className={`cursor-pointer whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium ${t === value ? 'bg-accent text-accent-fg' : 'text-muted hover:text-zinc-100'}`}>
+        <button key={t} aria-pressed={t === value} onClick={() => onChange(t)} className={`relative cursor-pointer whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${t === value ? 'text-accent-fg' : 'text-muted hover:text-zinc-100'}`}>
           {t}
         </button>
       ))}

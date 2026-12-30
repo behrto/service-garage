@@ -7,6 +7,7 @@ import { useCosts, useData, useTaskStates } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
 import { mileagePoints } from '../lib/calc/mileage'
+import { AnimatedValue } from '../components/motion'
 import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
 import { save } from '../lib/repo'
 import { dueKmText, dueText } from './taskText'
@@ -91,7 +92,7 @@ export function Dashboard() {
           </div>
           <div className="w-full border-t border-line pt-3 sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
             <p className="text-xs uppercase tracking-wider text-muted">Gesamtlaufleistung</p>
-            <p className="text-3xl font-bold">{fmtKm(vehicle.currentKm)}</p>
+            <p className="text-3xl font-bold"><AnimatedValue value={fmtKm(vehicle.currentKm)} onMount /></p>
             <p className="text-xs text-muted">Stand {fmtDate(vehicle.kmDate)}</p>
             <button className="btn mt-2" onClick={() => setEditKm(true)}><Gauge size={15} /> km aktualisieren</button>
           </div>

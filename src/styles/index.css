@@ -26,7 +26,7 @@ body {
 
 @layer components {
   .card { @apply rounded-2xl border border-line bg-surface p-4 shadow-lg shadow-black/30 sm:p-5; }
-  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm font-medium transition hover:border-accent/60 hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm font-medium transition-all duration-200 hover:border-accent/60 hover:brightness-125 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply border-accent bg-accent text-accent-fg hover:brightness-110; }
   .btn-icon { @apply p-2; }
   .input { @apply w-full min-w-0 rounded-lg border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent sm:text-sm; }
@@ -34,6 +34,25 @@ body {
   /* Safari auf dem iPhone gibt Datumsfeldern sonst eine eigene Breite und Höhe. */
   input.input[type='date'] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; }
   input.input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+}
+
+/* Bewegungen mit denselben Zeiten und Kurven wie in Findash. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes vx-slide-from-right { from { opacity: 0; transform: translateX(22px); } }
+@keyframes vx-slide-from-left { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+@keyframes onb-card-in { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
+
+.page-enter { animation: fade-in 180ms ease-out; }
+.vx-enter-right { animation: vx-slide-from-right 240ms cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+.vx-enter-left { animation: vx-slide-from-left 240ms cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+.bar-grow { transform-origin: left; animation: bar-grow 600ms cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+dialog[open] { animation: onb-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+dialog[open]::backdrop { animation: fade-in 220ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .vx-enter-right, .vx-enter-left, .bar-grow, dialog[open], dialog[open]::backdrop { animation: none; }
+  .btn, .tab-pill { transition: none; }
 }
 
 @media print {

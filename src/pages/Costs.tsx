@@ -29,7 +29,7 @@ const bars = (data: object[]) => (
     <XAxis dataKey="label" {...axis} />
     <YAxis {...axis} width={55} />
     <Tooltip {...tooltip} />
-    <Bar dataKey="amount" name="Kosten" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={48} />
+    <Bar dataKey="amount" name="Kosten" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={48} animationDuration={700} animationEasing="cubic-bezier(0.22,1,0.36,1)" />
   </BarChart>
 )
 
@@ -62,7 +62,7 @@ export default function Costs() {
               <XAxis dataKey="label" {...axis} />
               <YAxis {...axis} width={55} />
               <Tooltip {...tooltip} />
-              <Line type="monotone" dataKey="total" name="Summe" stroke="var(--accent)" strokeWidth={2.5} dot={c.months.length < 2} />
+              <Line type="monotone" dataKey="total" name="Summe" stroke="var(--accent)" strokeWidth={2.5} dot={c.months.length < 2} animationDuration={1100} animationEasing="cubic-bezier(0.85,0,0.15,1)" />
             </LineChart>
           </Chart>
           <Chart title="Nach Kategorie">
@@ -70,7 +70,7 @@ export default function Costs() {
               <XAxis type="number" {...axis} />
               <YAxis type="category" dataKey="label" width={110} {...axis} />
               <Tooltip {...tooltip} />
-              <Bar dataKey="amount" name="Kosten" fill="var(--accent)" radius={[0, 4, 4, 0]} maxBarSize={28} />
+              <Bar dataKey="amount" name="Kosten" fill="var(--accent)" radius={[0, 4, 4, 0]} maxBarSize={28} animationDuration={700} animationEasing="cubic-bezier(0.22,1,0.36,1)" />
             </BarChart>
           </Chart>
           <Chart title="Monatliche Ausgaben (letzte 12 Monate)">{bars(c.months.slice(-12))}</Chart>

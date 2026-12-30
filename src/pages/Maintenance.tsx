@@ -2,6 +2,7 @@ import { Download, Paperclip, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { Crud } from '../components/Crud'
+import { SlideSwitch } from '../components/motion'
 import { useInvoiceImport } from '../components/InvoiceImport'
 import { Details, PageHeader, Stat, Tabs } from '../components/ui'
 import { maintenanceFields } from '../features/fields'
@@ -141,7 +142,7 @@ function OilPanel(toolbar: Toolbar) {
           {intervals.map((i) => (
             <div key={i.to.id} className="mb-3 text-sm">
               <div className="flex justify-between gap-2"><span>{fmtKm(i.from.km)} → {fmtKm(i.to.km)}</span><strong>{i.approx && 'ca. '}{fmtKm(i.km)}</strong></div>
-              <div className="mt-1 h-2 rounded-full bg-raised"><div className="h-2 rounded-full bg-accent" style={{ width: `${(i.km / max) * 100}%` }} /></div>
+              <div className="mt-1 h-2 rounded-full bg-raised"><div className="bar-grow h-2 rounded-full bg-accent" style={{ width: `${(i.km / max) * 100}%` }} /></div>
             </div>
           ))}
         </section>
@@ -164,7 +165,9 @@ export function Maintenance() {
         <div ref={setSlot} className="w-full sm:w-auto" />
       </PageHeader>
       <Tabs tabs={['Historie', 'Ölwechsel'] as const} value={tab} onChange={setTab} />
-      {tab === 'Historie' ? <EntryList items={maintenance} {...toolbar} /> : <OilPanel {...toolbar} />}
+      <SlideSwitch index={tab === 'Historie' ? 0 : 1}>
+        {tab === 'Historie' ? <EntryList items={maintenance} {...toolbar} /> : <OilPanel {...toolbar} />}
+      </SlideSwitch>
       {invoice.dialog}
     </>
   )

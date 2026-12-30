@@ -14,12 +14,12 @@ const NAV = [
 ]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition ${isActive ? 'border-accent bg-raised text-zinc-100' : 'border-transparent text-muted hover:bg-raised/60 hover:text-zinc-100'}`
+  `flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition-all duration-200 ${isActive ? 'border-accent bg-raised text-zinc-100' : 'border-transparent text-muted hover:bg-raised/60 hover:text-zinc-100'}`
 
 export function Layout() {
   const [more, setMore] = useState(false)
   const { pathname } = useLocation()
-  const tab = (active: boolean) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] ${active ? 'text-accent-text' : 'text-muted'}`
+  const tab = (active: boolean) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] transition-colors duration-200 ${active ? 'text-accent-text' : 'text-muted'}`
   return (
     <div className="min-h-dvh lg:flex">
       <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-line bg-surface p-3 lg:block">
@@ -33,7 +33,10 @@ export function Layout() {
         </nav>
       </aside>
       <main className="mx-auto w-full min-w-0 max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
-        <Outlet />
+        {/* Seitenwechsel blenden weich über */}
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
       <nav className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {more && (

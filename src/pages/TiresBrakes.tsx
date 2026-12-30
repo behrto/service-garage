@@ -1,3 +1,4 @@
+import { SlideSwitch } from '../components/motion'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Crud } from '../components/Crud'
@@ -70,6 +71,7 @@ export function TiresBrakes() {
     <>
       <PageHeader title="Reifen & Bremsen" />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      <SlideSwitch index={TABS.indexOf(tab)}>
 
       {tab === 'Radsätze' && (
         <>
@@ -164,6 +166,7 @@ export function TiresBrakes() {
           )}
         />
       )}
+      </SlideSwitch>
     </>
   )
 }
