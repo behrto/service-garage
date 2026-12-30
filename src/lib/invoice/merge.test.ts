@@ -10,6 +10,10 @@ describe('Vorhandener Eintrag', () => {
     expect(findSameEntry([old], { category: 'Ölwechsel', km: 22000 })).toBeUndefined()
     expect(findSameEntry([old], { category: 'Inspektion', km: 12300 })).toBeUndefined()
   })
+  it('ordnet einen „ca.“-Eintrag ohne Datum auch bei größerer Abweichung zu', () => {
+    expect(findSameEntry([old], { category: 'Ölwechsel', km: 12600 })).toBe(old)
+    expect(findSameEntry([{ ...old, kmApprox: false }], { category: 'Ölwechsel', km: 12600 })).toBeUndefined()
+  })
   it('ergänzt nur Lücken und ersetzt den ungefähren Kilometerstand', () => {
     expect(mergeEntry(old, { title: 'Ölwechsel', km: 12345, cost: 50 })).toMatchObject({ id: 'a', title: 'Mein Wechsel', km: 12345, kmApprox: false, cost: 50 })
   })

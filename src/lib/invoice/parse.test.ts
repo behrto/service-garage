@@ -26,3 +26,25 @@ describe('Rechnung auslesen', () => {
   })
   it('erfindet nichts bei unbekanntem Text', () => expect(parseInvoice('Hallo Welt')).toEqual({}))
 })
+
+describe('Rechnung mit Positionstabelle', () => {
+  // Erfundene Werte im Aufbau einer Vertragshändler-Rechnung.
+  const text = [
+    'xyz Autohandelsgesellschaft mbH - Teststr. 1',
+    'Rechnungsdatum: 03.04.2030',
+    'Amtl. Kennzeichen Erstzulassung Fahrzeug-Ident.-Nr. Annahmedatum km-Stand',
+    'AB-CD 1 01.01.2030 ABCDEFGH123456789 03.04.2030 1234 Berater',
+    'Ölwechsel-Service',
+    '“206L115562B FILTEREINS 10,00 1,00 Stück #3 10,00',
+    'N 0000000 SCHRAUBE 2,00 3,00 Stück #3 6,00',
+    'Gesamtbetrag (netto): 100,00',
+    'Summe 90,00 10,00 100,00 19,00 119,00',
+  ].join('\n')
+
+  it('nimmt brutto, den km-Stand aus der Fahrzeugzeile, Werkstatt und Teile', () => {
+    expect(parseInvoice(text)).toMatchObject({
+      date: '2030-04-03', km: 1234, cost: 119, workshop: 'xyz Autohandelsgesellschaft mbH',
+      oilFilter: '06L115562B', parts: 'FILTEREINS, 3× SCHRAUBE',
+    })
+  })
+})
