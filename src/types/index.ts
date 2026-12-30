@@ -157,4 +157,7 @@ export interface Settings extends Base {
   soonDays: number
   setupDone: boolean
   lastBackup?: string
+  /** Eigene Reihenfolge der Kacheln im Dashboard. */
+  statOrder?: string[]
+  panelOrder?: string[]
 }

@@ -2,6 +2,7 @@ import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } 
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
+import { SortableGrid } from '../components/SortableGrid'
 import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
 import { useCosts, useData, useTaskStates } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
@@ -9,7 +10,7 @@ import { downloadBackup } from '../lib/export'
 import { mileagePoints } from '../lib/calc/mileage'
 import { AnimatedValue } from '../components/motion'
 import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
-import { save } from '../lib/repo'
+import { patchSettings, save } from '../lib/repo'
 import { dueKmText, dueText } from './taskText'
 import { vehicleFields } from '../features/fields'
 
@@ -110,32 +111,45 @@ export function Dashboard() {
         )}
       </section>
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />
-        <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />
-        <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />
-        <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />
-        <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={costs.missing ? `${costs.missing} Wartung(en) ohne Kostenangabe` : 'alle erfassten Ausgaben'} />
-        <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />
-      </div>
+      <p className="no-print mb-2 text-xs text-muted">Kacheln zum Umsortieren ziehen, auf dem Handy dafür kurz gedrückt halten.</p>
+      <SortableGrid
+        className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        order={settings.statOrder}
+        onReorder={(statOrder) => void patchSettings({ statOrder })}
+        tiles={{
+          oil: <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />,
+          next: <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />,
+          overdue: <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />,
+          year: <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />,
+          total: <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={costs.missing ? `${costs.missing} Wartung(en) ohne Kostenangabe` : 'alle erfassten Ausgaben'} />,
+          perKm: <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />,
+        }}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TaskList title="Überfällig" items={of('overdue')} empty="Nichts überfällig." />
-        <TaskList title="Demnächst fällig" items={of('soon')} empty="In nächster Zeit steht nichts an." />
-        <TaskList title="Noch offen" items={of('never', 'open')} empty="Keine offenen Aufgaben." />
-        <section className="card">
-          <h2 className="mb-3 font-semibold">Letzte Aktivitäten</h2>
-          {!activities.length && <Empty>Noch keine Einträge.</Empty>}
-          <ul className="divide-y divide-line">
-            {activities.map((a) => (
-              <li key={a.id} className="flex justify-between gap-3 py-2.5 text-sm">
-                <span><span className="block font-medium">{a.text}</span><span className="text-xs text-muted">{a.kind} · {fmtDate(a.date)}</span></span>
-                <span className="shrink-0 text-muted">{fmtKm(a.km)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      <SortableGrid
+        className="grid gap-4 lg:grid-cols-2"
+        order={settings.panelOrder}
+        onReorder={(panelOrder) => void patchSettings({ panelOrder })}
+        tiles={{
+          overdue: <TaskList title="Überfällig" items={of('overdue')} empty="Nichts überfällig." />,
+          soon: <TaskList title="Demnächst fällig" items={of('soon')} empty="In nächster Zeit steht nichts an." />,
+          open: <TaskList title="Noch offen" items={of('never', 'open')} empty="Keine offenen Aufgaben." />,
+          activity: (
+            <section className="card">
+              <h2 className="mb-3 font-semibold">Letzte Aktivitäten</h2>
+              {!activities.length && <Empty>Noch keine Einträge.</Empty>}
+              <ul className="divide-y divide-line">
+                {activities.map((a) => (
+                  <li key={a.id} className="flex justify-between gap-3 py-2.5 text-sm">
+                    <span><span className="block font-medium">{a.text}</span><span className="text-xs text-muted">{a.kind} · {fmtDate(a.date)}</span></span>
+                    <span className="shrink-0 text-muted">{fmtKm(a.km)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+        }}
+      />
 
       {editKm && (
         <Modal title="Kilometerstand aktualisieren" onClose={() => setEditKm(false)}>
