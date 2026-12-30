@@ -1,10 +1,14 @@
 /** Liest Text aus Fotos (auch HEIC) und PDFs. Alles passiert im Browser, nichts wird hochgeladen. */
 import type { Scheduler } from 'tesseract.js'
 import { flattenShadows } from './flatten'
+import { buildPdf, type PdfPage } from './pdf'
 
 export interface Scan {
   text: string
+  /** Hochgeladene PDFs, unverändert. */
   files: { name: string; mime: string; size: number; dataUrl: string }[]
+  /** Aufbereitete Fotos, die noch zu einem PDF werden. */
+  pages: PdfPage[]
 }
 
 const MAX_SIDE = 2200
@@ -18,8 +22,11 @@ const readDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob)
   })
 
-/** Verkleinert Fotos, damit Erkennung und Backup nicht unnötig groß werden. */
-async function toJpeg(file: File): Promise<{ canvas: HTMLCanvasElement; blob: Blob }> {
+const toBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Bild konnte nicht verarbeitet werden.'))), 'image/jpeg', 0.8))
+
+/** Macht aus einem Foto eine Seite wie vom Scanner: verkleinert und ohne Schatten. */
+async function toScan(file: File): Promise<HTMLCanvasElement> {
   // Safari liest HEIC selbst. Nur sonst wird die (langsame) Umwandlung gebraucht.
   const bitmap = await createImageBitmap(file).catch(async (err) => {
     if (!/\.hei[cf]$/i.test(file.name) && !/hei[cf]/i.test(file.type)) throw err
@@ -30,10 +37,31 @@ async function toJpeg(file: File): Promise<{ canvas: HTMLCanvasElement; blob: Bl
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  const context = canvas.getContext('2d')!
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Bild konnte nicht verarbeitet werden.'))), 'image/jpeg', 0.82))
-  return { canvas, blob }
+  const image = context.getImageData(0, 0, canvas.width, canvas.height)
+  flattenShadows(image.data, canvas.width, canvas.height)
+  context.putImageData(image, 0, 0)
+  return canvas
+}
+
+const toPage = async (canvas: HTMLCanvasElement): Promise<PdfPage> => ({
+  jpeg: new Uint8Array(await (await toBlob(canvas)).arrayBuffer()),
+  width: canvas.width,
+  height: canvas.height,
+})
+
+/** Ein PDF aus allen Seiten, als Anhang speicherbar. */
+export async function pdfAttachment(pages: PdfPage[], name: string): Promise<Scan['files'][number]> {
+  const blob = new Blob([buildPdf(pages)], { type: 'application/pdf' })
+  return { name, mime: blob.type, size: blob.size, dataUrl: await readDataUrl(blob) }
+}
+
+export async function photosToPdf(photos: File[], name: string) {
+  const pages: PdfPage[] = []
+  for (const photo of photos) pages.push(await toPage(await toScan(photo)))
+  return pdfAttachment(pages, name)
 }
 
 async function readPdf(file: File, recognize: (c: HTMLCanvasElement) => Promise<string>) {
@@ -92,6 +120,7 @@ export async function scanFiles(list: File[], progress: (message: string) => voi
   const recognize = async (canvas: HTMLCanvasElement) => (await (await (starting ??= start())).addJob('recognize', canvas)).data.text
 
   const files: Scan['files'] = []
+  const pages: PdfPage[] = []
   const texts: Promise<string>[] = []
   const running = new Set<Promise<string>>()
   let done = 0
@@ -111,12 +140,12 @@ export async function scanFiles(list: File[], progress: (message: string) => voi
         files.push({ name: file.name, mime: 'application/pdf', size: file.size, dataUrl: await readDataUrl(file) })
         await track(readPdf(file, recognize))
       } else {
-        const { canvas, blob } = await toJpeg(file)
-        files.push({ name: file.name.replace(/\.\w+$/, '.jpg'), mime: 'image/jpeg', size: blob.size, dataUrl: await readDataUrl(blob) })
-        await track(recognize(prepare(canvas)))
+        const canvas = await toScan(file)
+        pages.push(await toPage(canvas))
+        await track(recognize(canvas))
       }
     }
-    return { text: (await Promise.all(texts)).join('\n'), files }
+    return { text: (await Promise.all(texts)).join('\n'), files, pages }
   } finally {
     await Promise.allSettled(texts)
     await (await starting)?.terminate()

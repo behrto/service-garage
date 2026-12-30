@@ -8,6 +8,7 @@ import { maintenanceFields } from '../features/fields'
 import { useData, useTaskStates } from '../hooks/useData'
 import { average, oilChanges, oilIntervals } from '../lib/calc/oil'
 import { db } from '../lib/db'
+import { photosToPdf } from '../lib/invoice/read'
 import { fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
 import { remove, save } from '../lib/repo'
 import type { MaintenanceEntry } from '../types'
@@ -23,10 +24,31 @@ const readDataUrl = (file: File) =>
     r.readAsDataURL(file)
   })
 
-function Attachments({ entryId }: { entryId: string }) {
+/** Lädt über eine Blob-Adresse herunter; lange data:-Links sind auf dem iPhone unzuverlässig. */
+async function download(name: string, dataUrl: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await (await fetch(dataUrl)).blob())
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
+
+function Attachments({ entryId, date }: { entryId: string; date?: string }) {
+  const [busy, setBusy] = useState(false)
   const files = useLiveQuery(() => db.attachments.where('entryId').equals(entryId).toArray(), [entryId]) ?? []
   async function add(list: FileList) {
-    for (const file of list) {
+    const photos = [...list].filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name))
+    if (photos.length) {
+      setBusy(true)
+      try {
+        await save('attachments', { entryId, ...(await photosToPdf(photos, `Scan_${date ?? today()}.pdf`)) })
+      } catch (err) {
+        window.alert(`Der Scan konnte nicht gespeichert werden: ${(err as Error)?.message ?? err}`)
+      } finally {
+        setBusy(false)
+      }
+    }
+    for (const file of [...list].filter((f) => !photos.includes(f))) {
       if (file.size > MAX_FILE) {
         window.alert(`„${file.name}“ ist größer als 8 MB.`)
         continue
@@ -42,13 +64,13 @@ function Attachments({ entryId }: { entryId: string }) {
     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
       {files.map((f) => (
         <span key={f.id} className="inline-flex items-center gap-1 rounded-lg border border-line bg-raised pl-3 text-xs">
-          <a href={f.dataUrl} download={f.name} className="flex items-center gap-1.5 py-1.5 hover:text-accent-text"><Download size={13} />{f.name}</a>
+          <a href={f.dataUrl} download={f.name} onClick={(e) => { e.preventDefault(); void download(f.name, f.dataUrl) }} className="flex items-center gap-1.5 py-1.5 hover:text-accent-text"><Download size={13} />{f.name}</a>
           <button className="no-print cursor-pointer p-1.5 text-muted hover:text-red-300" aria-label={`${f.name} entfernen`} onClick={() => window.confirm(`„${f.name}“ entfernen?`) && remove('attachments', f.id)}><X size={13} /></button>
         </span>
       ))}
-      <label className="btn no-print text-xs">
-        <Paperclip size={14} /> Rechnung / Dokument anhängen
-        <input type="file" multiple className="sr-only" accept="image/*,application/pdf" onChange={async (e) => { const input = e.currentTarget; if (input.files) await add(input.files); input.value = '' }} />
+      <label className={`btn no-print text-xs ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+        <Paperclip size={14} /> {busy ? 'Erstelle PDF …' : 'Rechnung / Dokument anhängen'}
+        <input type="file" multiple className="sr-only" disabled={busy} accept="image/*,.heic,.heif,application/pdf" onChange={async (e) => { const input = e.currentTarget; if (input.files) await add(input.files); input.value = '' }} />
       </label>
     </div>
   )
@@ -87,7 +109,7 @@ function EntryList({ items, category }: { items: MaintenanceEntry[]; category?: 
               ...(e.notes ? ([['Notizen', e.notes]] as [string, string][]) : []),
             ]}
           />
-          <Attachments entryId={e.id} />
+          <Attachments entryId={e.id} date={e.date} />
         </>
       )}
     />

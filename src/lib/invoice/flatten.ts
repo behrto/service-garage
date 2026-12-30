@@ -1,7 +1,7 @@
 /**
  * Gleicht Schatten auf abfotografierten Seiten aus. Ohne diesen Schritt verliert die
  * Texterkennung in dunklen Bereichen ganze Spalten.
- * Ändert die RGBA-Werte direkt und liefert ein Graustufenbild.
+ * Ändert die RGBA-Werte direkt; Farben (Stempel, Unterschriften) bleiben erhalten.
  */
 export function flattenShadows(rgba: Uint8ClampedArray, width: number, height: number, tile = 32) {
   const gray = new Uint8ClampedArray(width * height)
@@ -41,7 +41,10 @@ export function flattenShadows(rgba: Uint8ClampedArray, width: number, height: n
       const top = paper[r0 * cols + c0] * (1 - fx) + paper[r0 * cols + c1] * fx
       const bottom = paper[r1 * cols + c0] * (1 - fx) + paper[r1 * cols + c1] * fx
       const i = y * width + x
-      rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = (gray[i] * 255) / (top * (1 - fy) + bottom * fy)
+      const gain = 255 / (top * (1 - fy) + bottom * fy)
+      rgba[i * 4] *= gain
+      rgba[i * 4 + 1] *= gain
+      rgba[i * 4 + 2] *= gain
     }
   }
 }

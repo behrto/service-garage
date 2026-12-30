@@ -32,6 +32,8 @@ Heißt das Repository anders, muss `base` in `vite.config.ts` angepasst werden.
 
 In der Wartungshistorie lassen sich Fotos (auch HEIC) oder PDFs einlesen. Die Texterkennung läuft im Browser, nichts wird hochgeladen. Die erkannten Werte werden vor dem Speichern geprüft.
 
+Alle Fotos werden als **ein** Scan-PDF (Schatten ausgeglichen) an den Eintrag gehängt und lassen sich dort herunterladen. Das gilt auch für „Rechnung / Dokument anhängen“. Die Originalfotos speichert die App nicht. PDFs, etwa ein Scan aus der Notizen-App, bleiben unverändert.
+
 ## Geplante Features
 
 - [ ] Optional: Änderungen automatisch in eine selbst gewählte Backup-Datei sichern (Chrome/Edge am Computer). Die Datei liegt außerhalb des Projekts.

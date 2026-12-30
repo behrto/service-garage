@@ -4,7 +4,7 @@ import { maintenanceFields } from '../features/fields'
 import { useData } from '../hooks/useData'
 import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
 import { parseInvoice } from '../lib/invoice/parse'
-import { scanFiles, type Scan } from '../lib/invoice/read'
+import { pdfAttachment, scanFiles, type Scan } from '../lib/invoice/read'
 import { save } from '../lib/repo'
 import type { MaintenanceEntry } from '../types'
 import { EntityForm } from './EntityForm'
@@ -14,6 +14,7 @@ interface Draft {
   initial: Partial<MaintenanceEntry>
   existing: boolean
   files: Scan['files']
+  pages: Scan['pages']
 }
 
 /** Füllt einen Wartungseintrag aus Rechnungsfotos oder PDFs vor. Gespeichert wird erst nach Prüfung. */
@@ -27,7 +28,7 @@ export function InvoiceImport() {
       const scan = await scanFiles(files, setStatus)
       const values = parseInvoice(scan.text)
       const same = findSameEntry(maintenance, values)
-      setDraft({ initial: same ? mergeEntry(same, values) : values, existing: Boolean(same), files: scan.files })
+      setDraft({ initial: same ? mergeEntry(same, values) : values, existing: Boolean(same), files: scan.files, pages: scan.pages })
     } catch (err) {
       window.alert(`Die Datei konnte nicht gelesen werden: ${(err as Error)?.message ?? err}`)
     } finally {
@@ -51,7 +52,9 @@ export function InvoiceImport() {
           <EntityForm fields={maintenanceFields} initial={draft.initial}
             onSubmit={async (v) => {
               const entryId = await save('maintenance', v)
-              for (const file of draft.files) await save('attachments', { entryId, ...file })
+              const files = [...draft.files]
+              if (draft.pages.length) files.push(await pdfAttachment(draft.pages, `Scan_${v.date ?? 'ohne-Datum'}.pdf`))
+              for (const file of files) await save('attachments', { entryId, ...file })
               setDraft(null)
             }} />
         </Modal>
