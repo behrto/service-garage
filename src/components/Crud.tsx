@@ -1,5 +1,6 @@
 import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Field } from '../features/fields'
 import type { TableName, Tables } from '../lib/db'
 import { remove, save, type Draft } from '../lib/repo'
@@ -20,7 +21,7 @@ export const confirmRemove = (table: TableName, id: string, name: string) => {
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible, actions }: {
+export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible, actions, toolbarTarget }: {
   table: K
   items: Tables[K][]
   fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])
@@ -36,18 +37,21 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
   collapsible?: boolean
   /** Weiterer Knopf neben „erfassen“, gleich groß. */
   actions?: ReactNode
+  /** Zeigt die Knöpfe an dieser Stelle der Seite statt direkt über der Liste. */
+  toolbarTarget?: HTMLElement | null
 }) {
   const [editing, setEditing] = useState<Partial<Tables[K]> | null>(null)
   const [open, setOpen] = useState<string[]>([])
   const toggle = (id: string) => setOpen((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+  const toolbar = !noAdd && (
+    <div className={`no-print ${toolbarTarget === undefined ? 'mb-3' : ''} ${actions ? 'grid grid-cols-2 gap-2 sm:ml-auto sm:w-fit [&>*]:justify-center [&>*]:text-center' : 'flex justify-end'}`}>
+      {actions}
+      <button className="btn btn-primary" onClick={() => setEditing(template?.() ?? {})}><Plus size={16} /> {noun} erfassen</button>
+    </div>
+  )
   return (
     <>
-      {!noAdd && (
-        <div className={`no-print mb-3 ${actions ? 'grid grid-cols-2 gap-2 sm:ml-auto sm:w-fit [&>*]:justify-center [&>*]:text-center' : 'flex justify-end'}`}>
-          {actions}
-          <button className="btn btn-primary" onClick={() => setEditing(template?.() ?? {})}><Plus size={16} /> {noun} erfassen</button>
-        </div>
-      )}
+      {toolbarTarget === undefined ? toolbar : toolbarTarget && createPortal(toolbar, toolbarTarget)}
       {items.length === 0 && <Empty>{empty}</Empty>}
       <ul className="space-y-3">
         {items.map((item) => (

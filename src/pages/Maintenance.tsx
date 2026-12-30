@@ -78,12 +78,15 @@ function Attachments({ entryId, date }: { entryId: string; date?: string }) {
 
 const newestFirst = (a: MaintenanceEntry, b: MaintenanceEntry) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')
 
-function EntryList({ items, category, actions }: { items: MaintenanceEntry[]; category?: MaintenanceEntry['category']; actions: ReactNode }) {
+/** Die Knöpfe über der Liste landen oben im Seitenkopf. */
+type Toolbar = { actions: ReactNode; toolbarTarget: HTMLElement | null }
+
+function EntryList({ items, category, ...toolbar }: { items: MaintenanceEntry[]; category?: MaintenanceEntry['category'] } & Toolbar) {
   const { vehicle } = useData()
   return (
     <Crud
       table="maintenance"
-      actions={actions}
+      {...toolbar}
       items={[...items].sort(newestFirst)}
       fields={maintenanceFields}
       noun={category ?? 'Wartung'}
@@ -117,7 +120,7 @@ function EntryList({ items, category, actions }: { items: MaintenanceEntry[]; ca
   )
 }
 
-function OilPanel({ actions }: { actions: ReactNode }) {
+function OilPanel(toolbar: Toolbar) {
   const { maintenance } = useData()
   const oil = useTaskStates().find((s) => s.task.linkOil)
   const intervals = oilIntervals(maintenance)
@@ -142,7 +145,7 @@ function OilPanel({ actions }: { actions: ReactNode }) {
           ))}
         </section>
       )}
-      <EntryList items={oilChanges(maintenance)} category="Ölwechsel" actions={actions} />
+      <EntryList items={oilChanges(maintenance)} category="Ölwechsel" {...toolbar} />
     </>
   )
 }
@@ -152,11 +155,15 @@ export function Maintenance() {
   const [tab, setTab] = useState<'Historie' | 'Ölwechsel'>('Historie')
   // Der Zustand liegt hier, damit ein Reiterwechsel das Einlesen nicht abbricht.
   const invoice = useInvoiceImport()
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const toolbar = { actions: invoice.button, toolbarTarget: slot }
   return (
     <>
-      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst" />
+      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst">
+        <div ref={setSlot} className="w-full sm:w-auto" />
+      </PageHeader>
       <Tabs tabs={['Historie', 'Ölwechsel'] as const} value={tab} onChange={setTab} />
-      {tab === 'Historie' ? <EntryList items={maintenance} actions={invoice.button} /> : <OilPanel actions={invoice.button} />}
+      {tab === 'Historie' ? <EntryList items={maintenance} {...toolbar} /> : <OilPanel {...toolbar} />}
       {invoice.dialog}
     </>
   )
