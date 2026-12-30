@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Field } from '../features/fields'
 import type { TableName, Tables } from '../lib/db'
@@ -20,7 +20,7 @@ export const confirmRemove = (table: TableName, id: string, name: string) => {
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd }: {
+export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible }: {
   table: K
   items: Tables[K][]
   fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])
@@ -32,8 +32,12 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
   onSaved?: (item: Draft<Tables[K]>) => unknown
   /** Für reine Ablagelisten ohne Anlegen-Knopf. */
   noAdd?: boolean
+  /** Einträge zeigen erst nach einem Klick auf den Titel ihre Details. */
+  collapsible?: boolean
 }) {
   const [editing, setEditing] = useState<Partial<Tables[K]> | null>(null)
+  const [open, setOpen] = useState<string[]>([])
+  const toggle = (id: string) => setOpen((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
   return (
     <>
       {!noAdd && (
@@ -46,10 +50,17 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
         {items.map((item) => (
           <li key={item.id} className="card">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="min-w-0 break-words font-semibold">{title(item)}</h3>
+              <h3 className="min-w-0 break-words font-semibold">
+                {collapsible ? (
+                  <button className="flex cursor-pointer items-center gap-2 text-left" aria-expanded={open.includes(item.id)} onClick={() => toggle(item.id)}>
+                    <ChevronRight size={16} className={`shrink-0 transition-transform ${open.includes(item.id) ? 'rotate-90' : ''}`} />
+                    {title(item)}
+                  </button>
+                ) : title(item)}
+              </h3>
               <RecordActions onEdit={() => setEditing(item)} onDelete={() => confirmRemove(table, item.id, title(item))} />
             </div>
-            {render(item)}
+            {(!collapsible || open.includes(item.id)) && render(item)}
           </li>
         ))}
       </ul>

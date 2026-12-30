@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Crud } from '../components/Crud'
 import { EntityForm } from '../components/EntityForm'
@@ -82,10 +83,13 @@ export function TiresBrakes() {
             render={setCard}
           />
           {sold.length > 0 && (
-            <section className="mt-6">
-              <h2 className="mb-3 font-semibold text-muted">Ehemalige Radsätze</h2>
-              <Crud table="wheelSets" items={sold} fields={wheelSetFields} noun="Radsatz" title={(s) => s.name} empty="" render={setCard} noAdd />
-            </section>
+            <details className="group mt-6">
+              <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 font-semibold text-muted [&::-webkit-details-marker]:hidden">
+                <ChevronRight size={16} className="transition-transform group-open:rotate-90" />
+                Ehemalige Radsätze ({sold.length})
+              </summary>
+              <Crud table="wheelSets" items={sold} fields={wheelSetFields} noun="Radsatz" title={(s) => s.name} empty="" render={setCard} noAdd collapsible />
+            </details>
           )}
           {selling && (
             <Modal title={`${selling.name} als verkauft markieren`} onClose={() => setSelling(null)}>
