@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildPdf } from './pdf'
+import { buildPdf, scanName } from './pdf'
 
 describe('Scan-PDF', () => {
+  it('heißt wie das Ereignis mit Datum', () => {
+    expect(scanName('Ölwechsel', '2030-01-31')).toBe('Ölwechsel_2030-01-31.pdf')
+    expect(scanName('HU/AU', undefined)).toBe('HU-AU.pdf')
+    expect(scanName(' ', '2030-01-31')).toBe('Scan_2030-01-31.pdf')
+  })
   it('hat je Foto eine Seite und ein gültiges Inhaltsverzeichnis', () => {
     const page = { jpeg: new Uint8Array([255, 216, 255, 217]), width: 100, height: 200 }
     const text = new TextDecoder('latin1').decode(buildPdf([page, page]))

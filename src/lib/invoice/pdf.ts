@@ -53,3 +53,7 @@ export function buildPdf(pages: PdfPage[]): Uint8Array<ArrayBuffer> {
   }
   return pdf
 }
+
+/** „Ölwechsel_2030-01-31.pdf“, ohne Zeichen, die in Dateinamen stören. */
+export const scanName = (title: string | undefined, date: string | undefined) =>
+  `${[title?.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Scan', date].filter(Boolean).join('_')}.pdf`

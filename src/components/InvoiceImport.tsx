@@ -2,6 +2,7 @@ import { ScanText } from 'lucide-react'
 import { useState } from 'react'
 import { maintenanceFields } from '../features/fields'
 import { useData } from '../hooks/useData'
+import { scanName } from '../lib/invoice/pdf'
 import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
 import { parseInvoice } from '../lib/invoice/parse'
 import { pdfAttachment, scanFiles, type Scan } from '../lib/invoice/read'
@@ -54,7 +55,7 @@ export function useInvoiceImport() {
             onSubmit={async (v) => {
               const entryId = await save('maintenance', v)
               const files = [...draft.files]
-              if (draft.pages.length) files.push(await pdfAttachment(draft.pages, `Scan_${v.date ?? 'ohne-Datum'}.pdf`))
+              if (draft.pages.length) files.push(await pdfAttachment(draft.pages, scanName(v.title, v.date)))
               for (const file of files) await save('attachments', { entryId, ...file })
               setDraft(null)
             }} />

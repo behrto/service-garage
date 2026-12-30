@@ -8,6 +8,7 @@ import { maintenanceFields } from '../features/fields'
 import { useData, useTaskStates } from '../hooks/useData'
 import { average, oilChanges, oilIntervals } from '../lib/calc/oil'
 import { db } from '../lib/db'
+import { scanName } from '../lib/invoice/pdf'
 import { photosToPdf } from '../lib/invoice/read'
 import { fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
 import { remove, save } from '../lib/repo'
@@ -33,7 +34,7 @@ async function download(name: string, dataUrl: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
-function Attachments({ entryId, date }: { entryId: string; date?: string }) {
+function Attachments({ entryId, title, date }: { entryId: string; title: string; date?: string }) {
   const [busy, setBusy] = useState(false)
   const files = useLiveQuery(() => db.attachments.where('entryId').equals(entryId).toArray(), [entryId]) ?? []
   async function add(list: FileList) {
@@ -41,7 +42,7 @@ function Attachments({ entryId, date }: { entryId: string; date?: string }) {
     if (photos.length) {
       setBusy(true)
       try {
-        await save('attachments', { entryId, ...(await photosToPdf(photos, `Scan_${date ?? today()}.pdf`)) })
+        await save('attachments', { entryId, ...(await photosToPdf(photos, scanName(title, date))) })
       } catch (err) {
         window.alert(`Der Scan konnte nicht gespeichert werden: ${(err as Error)?.message ?? err}`)
       } finally {
@@ -113,7 +114,7 @@ function EntryList({ items, category, ...toolbar }: { items: MaintenanceEntry[];
               ...(e.notes ? ([['Notizen', e.notes]] as [string, string][]) : []),
             ]}
           />
-          <Attachments entryId={e.id} date={e.date} />
+          <Attachments entryId={e.id} title={e.title} date={e.date} />
         </>
       )}
     />
