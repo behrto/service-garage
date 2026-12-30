@@ -2,6 +2,7 @@ import { Download, Paperclip, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Crud } from '../components/Crud'
+import { InvoiceImport } from '../components/InvoiceImport'
 import { Details, PageHeader, Stat, Tabs } from '../components/ui'
 import { maintenanceFields } from '../features/fields'
 import { useData, useTaskStates } from '../hooks/useData'
@@ -128,7 +129,9 @@ export function Maintenance() {
   const [tab, setTab] = useState<'Historie' | 'Ölwechsel'>('Historie')
   return (
     <>
-      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst" />
+      <PageHeader title="Wartungshistorie" subtitle="Sortiert nach Kilometerstand, neueste zuerst">
+        <InvoiceImport />
+      </PageHeader>
       <Tabs tabs={['Historie', 'Ölwechsel'] as const} value={tab} onChange={setTab} />
       {tab === 'Historie' ? <EntryList items={maintenance} /> : <OilPanel />}
     </>

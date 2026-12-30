@@ -1,0 +1,13 @@
+import type { MaintenanceEntry } from '../../types'
+import type { InvoiceValues } from './parse'
+
+/** Derselbe Termin: gleiche Kategorie und gleiches Datum oder fast gleicher Kilometerstand. */
+export const findSameEntry = (entries: MaintenanceEntry[], v: InvoiceValues) =>
+  entries.find((e) => e.category === v.category && ((v.date !== undefined && e.date === v.date) || (v.km !== undefined && e.km !== undefined && Math.abs(e.km - v.km) <= 50)))
+
+/** Selbst eingetragene Werte bleiben, die Rechnung füllt nur Lücken. Ein „ca.“-Kilometerstand wird ersetzt. */
+export function mergeEntry(old: MaintenanceEntry, v: InvoiceValues): MaintenanceEntry {
+  const merged = { ...v, ...old }
+  if (old.kmApprox && v.km !== undefined) Object.assign(merged, { km: v.km, kmApprox: false })
+  return merged
+}

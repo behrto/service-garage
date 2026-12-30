@@ -28,6 +28,10 @@ npm run preview   # Produktionsversion ansehen
 
 Heißt das Repository anders, muss `base` in `vite.config.ts` angepasst werden.
 
+## Aus Rechnung übernehmen
+
+In der Wartungshistorie lassen sich Fotos (auch HEIC) oder PDFs einlesen. Die Texterkennung läuft im Browser, nichts wird hochgeladen. Die erkannten Werte werden vor dem Speichern geprüft.
+
 ## Geplante Features
 
 - [ ] Optional: Änderungen automatisch in eine selbst gewählte Backup-Datei sichern (Chrome/Edge am Computer). Die Datei liegt außerhalb des Projekts.

@@ -15,7 +15,24 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+const CACHE_KEY = 'service-garage-accent'
+
+/** Setzt die zuletzt genutzte Farbe sofort, noch bevor die Datenbank gelesen ist. */
+export function applyCachedAccent() {
+  try {
+    const hex = localStorage.getItem(CACHE_KEY)
+    if (hex && /^#[0-9a-f]{6}$/i.test(hex)) applyAccent(hex)
+  } catch {
+    // Ohne localStorage bleibt es bis zum Laden bei der Standardfarbe.
+  }
+}
+
 export function applyAccent(hex: string) {
+  try {
+    localStorage.setItem(CACHE_KEY, hex)
+  } catch {
+    // Der Zwischenspeicher ist nur eine Komfortfunktion.
+  }
   const root = document.documentElement.style
   const l = luminance(hex)
   root.setProperty('--accent', hex)

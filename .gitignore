@@ -2,6 +2,11 @@ node_modules
 dist
 .DS_Store
 *.log
+# Wird beim Bauen aus node_modules erzeugt
+public/ocr
+# Belege und Fotos gehören nie ins Repository
+*.heic
+*.HEIC
 # Private Backups gehören nie ins Repository
 *meine-daten*.json
 service-garage-backup*.json
