@@ -40,6 +40,21 @@ function findWorkshop(text: string) {
   return names.filter((n) => !/bank|sparkasse/i.test(n)).sort((a, b) => count(b) - count(a) || b.length - a.length)[0]
 }
 
+/**
+ * Straße, PLZ und Ort, die direkt hinter dem Firmennamen stehen (in einer Zeile oder darunter).
+ * Nur so bleibt die Anschrift des Empfängers außen vor.
+ */
+function findAddress(text: string, name: string) {
+  const gap = String.raw`[\s,;:|·•+*.\-–—]`
+  const street = String.raw`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß. \-]+? ?\d{1,4} ?[a-z]?(?: ?[+\-\/] ?\d{1,4})?)`
+  const town = String.raw`(?:D ?- ?)?(\d{5}) +([A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+(?: (?:am|an der|im|bei) [A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+)?)`
+  const pattern = new RegExp(`^${gap}{0,6}${street}${gap}{1,6}${town}`)
+  for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+    const m = pattern.exec(text.slice(at + name.length, at + name.length + 140))
+    if (m) return `${m[1].trim()}, ${m[2]} ${m[3]}`
+  }
+}
+
 function findParts(text: string) {
   const row = new RegExp(String.raw`^\W*(\d+),\d{2}\s+(?:N\s+)?\S+\s+(.+?)\s+\d\s+${MONEY}\s+${MONEY}\W*$`, 'gm')
   return [...text.matchAll(row)]
@@ -64,7 +79,8 @@ export function parseInvoice(text: string): InvoiceValues {
   const km = findKm(text)
   if (km) v.km = toNumber(km)
   v.cost = findCost(text)
-  v.workshop = findWorkshop(text)
+  const workshop = findWorkshop(text)
+  v.workshop = workshop && [workshop, findAddress(text, workshop)].filter(Boolean).join(', ')
 
   if (/ölwechsel|oelwechsel|olwechsel/i.test(text)) Object.assign(v, { category: 'Ölwechsel', title: 'Ölwechsel' })
   else if (/inspektion/i.test(text)) Object.assign(v, { category: 'Inspektion', title: 'Inspektion' })

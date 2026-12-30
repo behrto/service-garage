@@ -18,6 +18,10 @@ describe('Vorhandener Eintrag', () => {
     expect(mergeEntry({ ...old, notes: 'Datum und Filter noch unbekannt.' }, {}).notes).toBeUndefined()
     expect(mergeEntry({ ...old, notes: 'Erledigt. Kosten noch einzutragen.' }, {}).notes).toBe('Erledigt.')
   })
+  it('ergänzt die Adresse hinter einem vorhandenen Werkstattnamen', () => {
+    expect(mergeEntry({ ...old, workshop: 'Muster GmbH' }, { workshop: 'Muster GmbH, Weg 1, 22222 Ort' }).workshop).toBe('Muster GmbH, Weg 1, 22222 Ort')
+    expect(mergeEntry({ ...old, workshop: 'Andere' }, { workshop: 'Muster GmbH, Weg 1, 22222 Ort' }).workshop).toBe('Andere')
+  })
   it('ergänzt nur Lücken und ersetzt den ungefähren Kilometerstand', () => {
     expect(mergeEntry(old, { title: 'Ölwechsel', km: 12345, cost: 50 })).toMatchObject({ id: 'a', title: 'Mein Wechsel', km: 12345, kmApprox: false, cost: 50 })
   })

@@ -48,3 +48,17 @@ describe('Rechnung mit Positionstabelle', () => {
     })
   })
 })
+
+describe('Adresse der Werkstatt', () => {
+  const company = 'Muster Autohaus GmbH'
+  it('liest sie aus der Absenderzeile, nicht die des Empfängers', () => {
+    const text = `Herrn\nMax Beispiel\nKundenweg 9\n11111 Kundstadt\n${company} · Werkstr. 3 · D-22222 Musterstadt`
+    expect(parseInvoice(text).workshop).toBe(`${company}, Werkstr. 3, 22222 Musterstadt`)
+  })
+  it('liest sie auch untereinander', () => {
+    expect(parseInvoice(`Durchgeführt von ${company}\nWerk Straße 3+7\n22222 Musterstadt`).workshop).toBe(`${company}, Werk Straße 3+7, 22222 Musterstadt`)
+  })
+  it('lässt sie weg, wenn keine beim Namen steht', () => {
+    expect(parseInvoice(`${company}\nRechnung\nKundenweg 9\n11111 Kundstadt`).workshop).toBe(company)
+  })
+})
