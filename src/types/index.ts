@@ -29,6 +29,8 @@ export interface Vehicle extends Base {
   equipment?: string
   currentKm?: number
   kmDate?: string
+  /** Verlauf der eingetragenen Stände. */
+  kmLog?: { date: string; km: number }[]
   annualKm?: number
   consumption?: number
   drivingProfile?: string

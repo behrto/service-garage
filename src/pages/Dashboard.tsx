@@ -1,15 +1,19 @@
 import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
 import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
 import { useCosts, useData, useTaskStates } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
+import { mileagePoints } from '../lib/calc/mileage'
 import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
 import { save } from '../lib/repo'
 import { dueKmText, dueText } from './taskText'
 import { vehicleFields } from '../features/fields'
+
+// Die Diagrammbibliothek wird erst bei Bedarf geladen.
+const MileageChart = lazy(() => import('../components/MileageChart'))
 
 function TaskList({ title, items, empty }: { title: string; items: TaskState[]; empty: string }) {
   return (
@@ -50,6 +54,13 @@ export function Dashboard() {
     ...data.care.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.type, kind: 'Pflege' })),
   ].sort((a, b) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 6)
 
+  const kmPoints = mileagePoints([
+    { date: vehicle.handoverDate, km: vehicle.handoverKm },
+    ...(vehicle.kmLog ?? []),
+    { date: vehicle.kmDate, km: vehicle.currentKm },
+    ...data.maintenance, ...data.tireChanges, ...data.measurements, ...data.brakes, ...data.care, ...data.expenses,
+  ])
+
   const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0
   const backupDue = hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
 
@@ -82,6 +93,17 @@ export function Dashboard() {
             <button className="btn mt-2" onClick={() => setEditKm(true)}><Gauge size={15} /> km aktualisieren</button>
           </div>
         </div>
+      </section>
+
+      <section className="card mb-4 min-w-0">
+        <h2 className="mb-1 font-semibold">Laufleistung im Zeitverlauf</h2>
+        {kmPoints.length < 2 ? (
+          <p className="text-sm text-muted">Der Verlauf erscheint ab zwei Ständen mit verschiedenem Datum. Aktualisiere dafür ab und zu den Kilometerstand.</p>
+        ) : (
+          <Suspense fallback={<p className="text-sm text-muted">Lade …</p>}>
+            <MileageChart points={kmPoints} />
+          </Suspense>
+        )}
       </section>
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
