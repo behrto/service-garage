@@ -10,7 +10,7 @@ import { db } from '../lib/db'
 import { fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
 import { remove, save } from '../lib/repo'
 import type { MaintenanceEntry } from '../types'
-import { dueText } from './taskText'
+import { dueKmText, dueText } from './taskText'
 
 const MAX_FILE = 8 * 1024 * 1024
 
@@ -99,7 +99,7 @@ function OilPanel() {
   const intervals = oilIntervals(maintenance)
   const avg = average(intervals.map((i) => i.km))
   const max = Math.max(1, ...intervals.map((i) => i.km))
-  const next = oil?.dueKm === undefined ? 'offen' : oil.latestKm !== oil.dueKm ? `${fmtNum(oil.dueKm)}–${fmtKm(oil.latestKm)}` : fmtKm(oil.dueKm)
+  const next = (oil && dueKmText(oil)) ?? 'offen'
   return (
     <>
       <div className="mb-4 grid gap-4 sm:grid-cols-3">

@@ -28,6 +28,10 @@ npm run preview   # Produktionsversion ansehen
 
 Heißt das Repository anders, muss `base` in `vite.config.ts` angepasst werden.
 
+## Geplante Features
+
+- [ ] Optional: Änderungen automatisch in eine selbst gewählte Backup-Datei sichern (Chrome/Edge am Computer). Die Datei liegt außerhalb des Projekts.
+
 ## Daten und Datenschutz
 
 - Alle Daten liegen in IndexedDB, nur in diesem Browser. Es gibt keine Synchronisierung.

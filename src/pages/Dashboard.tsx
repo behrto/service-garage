@@ -8,7 +8,7 @@ import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
 import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
 import { save } from '../lib/repo'
-import { dueText } from './taskText'
+import { dueKmText, dueText } from './taskText'
 import { vehicleFields } from '../features/fields'
 
 function TaskList({ title, items, empty }: { title: string; items: TaskState[]; empty: string }) {
@@ -85,7 +85,7 @@ export function Dashboard() {
       </section>
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? fmtKm(oil.dueKm) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />
+        <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />
         <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />
         <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />
         <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />

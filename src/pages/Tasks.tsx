@@ -8,7 +8,7 @@ import { useData, useTaskStates } from '../hooks/useData'
 import { fmtDate, fmtKm, NA, today } from '../lib/format'
 import { save } from '../lib/repo'
 import type { RecurringTask } from '../types'
-import { dueText, intervalText } from './taskText'
+import { dueKmText, dueText, intervalText } from './taskText'
 
 export function Tasks() {
   const { vehicle } = useData()
@@ -36,7 +36,7 @@ export function Tasks() {
             <Details
               items={[
                 ['Zuletzt', s.lastDate || s.lastKm !== undefined ? [s.lastDate && fmtDate(s.lastDate), s.lastKm !== undefined && fmtKm(s.lastKm)].filter(Boolean).join(' · ') : NA],
-                ['Nächste Fälligkeit', s.dueKm !== undefined || s.dueDate ? [s.dueKm !== undefined && fmtKm(s.dueKm), s.dueDate && fmtDate(s.dueDate)].filter(Boolean).join(' · ') : 'offen'],
+                ['Nächste Fälligkeit', s.dueKm !== undefined || s.dueDate ? [dueKmText(s), s.dueDate && fmtDate(s.dueDate)].filter(Boolean).join(' · ') : 'offen'],
                 ['Priorität', s.task.priority],
               ]}
             />
