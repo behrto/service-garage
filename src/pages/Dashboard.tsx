@@ -55,10 +55,13 @@ export function Dashboard() {
   ].sort((a, b) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 6)
 
   const kmPoints = mileagePoints([
+    // Die Erstzulassung ist der Nullpunkt der Kurve.
+    { date: vehicle.firstRegistration, km: 0 },
     { date: vehicle.handoverDate, km: vehicle.handoverKm },
     ...(vehicle.kmLog ?? []),
     { date: vehicle.kmDate, km: vehicle.currentKm },
     ...data.maintenance, ...data.tireChanges, ...data.measurements, ...data.brakes, ...data.care, ...data.expenses,
+    ...data.tasks.map((t) => ({ date: t.lastDate, km: t.lastKm })),
   ])
 
   const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0
@@ -98,7 +101,7 @@ export function Dashboard() {
       <section className="card mb-4 min-w-0">
         <h2 className="mb-1 font-semibold">Laufleistung im Zeitverlauf</h2>
         {kmPoints.length < 2 ? (
-          <p className="text-sm text-muted">Der Verlauf erscheint ab zwei Ständen mit verschiedenem Datum. Aktualisiere dafür ab und zu den Kilometerstand.</p>
+          <p className="text-sm text-muted">Der Verlauf erscheint, sobald ein Kilometerstand mit Datum vorliegt und die Erstzulassung eingetragen ist (oder ab zwei Ständen mit verschiedenem Datum).</p>
         ) : (
           <Suspense fallback={<p className="text-sm text-muted">Lade …</p>}>
             <MileageChart points={kmPoints} />
