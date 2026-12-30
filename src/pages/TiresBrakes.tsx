@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Crud } from '../components/Crud'
-import { Details, PageHeader, Tabs } from '../components/ui'
-import { brakeFields, measurementFields, tireChangeFields, wheelSetFields } from '../features/fields'
+import { EntityForm } from '../components/EntityForm'
+import { Details, Modal, PageHeader, Tabs } from '../components/ui'
+import { brakeFields, measurementFields, selectableSets, soldFields, tireChangeFields, wheelSetFields } from '../features/fields'
 import { useData } from '../hooks/useData'
 import { tireMileage } from '../lib/calc/tires'
 import { daysBetween, fmtDate, fmtEur, fmtKm, fmtNum, NA, today } from '../lib/format'
-import { mountWheelSet } from '../lib/repo'
+import { mountWheelSet, save } from '../lib/repo'
+import type { WheelSet } from '../types'
 
 /** Alter aus der DOT-Angabe (Kalenderwoche + Jahr, z. B. 1230 = Woche 12/2030). */
 function dotAge(dot?: string) {
@@ -23,10 +25,45 @@ const TABS = ['Radsätze', 'Reifenwechsel', 'Profil & Druck', 'Bremsen'] as cons
 export function TiresBrakes() {
   const { wheelSets, tireChanges, measurements, brakes, vehicle } = useData()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Radsätze')
-  const mileage = tireMileage(tireChanges, vehicle.currentKm)
+  const [selling, setSelling] = useState<WheelSet | null>(null)
+  const owned = wheelSets.filter((s) => !s.soldDate)
+  const sold = wheelSets.filter((s) => s.soldDate).sort((a, b) => b.soldDate!.localeCompare(a.soldDate!))
+  const mileage = tireMileage(tireChanges, vehicle.currentKm, sold.map((s) => s.id))
   const setName = (id: string) => wheelSets.find((s) => s.id === id)?.name ?? 'gelöschter Radsatz'
   const byDate = <T extends { date: string; km?: number }>(a: T, b: T) => b.date.localeCompare(a.date) || (b.km ?? 0) - (a.km ?? 0)
-  const mountedId = wheelSets.find((s) => s.mounted)?.id ?? wheelSets[0]?.id
+  const mountedId = owned.find((s) => s.mounted)?.id ?? owned[0]?.id
+
+  const setCard = (s: WheelSet) => (
+    <>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+        {s.soldDate ? (
+          <>
+            <span className="rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-medium">Verkauft am {fmtDate(s.soldDate)}{s.soldPrice !== undefined && ` für ${fmtEur(s.soldPrice)}`}</span>
+            <button className="btn no-print text-xs" onClick={() => save('wheelSets', { ...s, soldDate: undefined, soldPrice: undefined })}>Verkauf rückgängig</button>
+          </>
+        ) : (
+          <>
+            {s.mounted ? <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-fg">Aktuell montiert</span> : <button className="btn no-print text-xs" onClick={() => mountWheelSet(s.id)}>Als montiert markieren</button>}
+            <button className="btn no-print text-xs" onClick={() => setSelling(s)}>Als verkauft markieren</button>
+          </>
+        )}
+      </div>
+      <Details
+        items={[
+          ['Saison', s.season ?? NA],
+          ['Felge', [s.rim, s.rimSize, s.offset && `ET${s.offset}`, s.boltPattern].filter(Boolean).join(' · ') || NA],
+          ['Farbe', s.color ?? NA],
+          ['Reifen', s.tireModel ?? NA],
+          ['Größe', s.tireSize ?? NA],
+          ['Richtdruck v / h', `${bar(s.pressureFront)} / ${bar(s.pressureRear)}`],
+          ['DOT / Alter', s.dot ? `${s.dot} · ${dotAge(s.dot)}` : NA],
+          ['Einlagerung', s.storage ?? NA],
+          ['Laufleistung', mileage[s.id] === undefined ? NA : `${fmtKm(mileage[s.id])} (laut Wechseln)`],
+        ]}
+      />
+      {s.notes && <p className="mt-2 text-sm text-muted">{s.notes}</p>}
+    </>
+  )
 
   return (
     <>
@@ -34,48 +71,45 @@ export function TiresBrakes() {
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'Radsätze' && (
-        <Crud
-          table="wheelSets"
-          items={[...wheelSets].sort((a, b) => Number(b.mounted) - Number(a.mounted))}
-          fields={wheelSetFields}
-          noun="Radsatz"
-          title={(s) => s.name}
-          empty="Noch kein Radsatz angelegt."
-          render={(s) => (
-            <>
-              <p className="mt-1 text-sm">
-                {s.mounted ? <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-fg">Aktuell montiert</span> : <button className="btn text-xs" onClick={() => mountWheelSet(s.id)}>Als montiert markieren</button>}
-              </p>
-              <Details
-                items={[
-                  ['Saison', s.season ?? NA],
-                  ['Felge', [s.rim, s.rimSize, s.offset && `ET${s.offset}`, s.boltPattern].filter(Boolean).join(' · ') || NA],
-                  ['Farbe', s.color ?? NA],
-                  ['Reifen', s.tireModel ?? NA],
-                  ['Größe', s.tireSize ?? NA],
-                  ['Richtdruck v / h', `${bar(s.pressureFront)} / ${bar(s.pressureRear)}`],
-                  ['DOT / Alter', s.dot ? `${s.dot} · ${dotAge(s.dot)}` : NA],
-                  ['Einlagerung', s.storage ?? NA],
-                  ['Laufleistung', mileage[s.id] === undefined ? NA : `${fmtKm(mileage[s.id])} (laut Wechseln)`],
-                ]}
-              />
-              {s.notes && <p className="mt-2 text-sm text-muted">{s.notes}</p>}
-            </>
+        <>
+          <Crud
+            table="wheelSets"
+            items={[...owned].sort((a, b) => Number(b.mounted) - Number(a.mounted))}
+            fields={wheelSetFields}
+            noun="Radsatz"
+            title={(s) => s.name}
+            empty="Noch kein Radsatz angelegt."
+            render={setCard}
+          />
+          {sold.length > 0 && (
+            <section className="mt-6">
+              <h2 className="mb-3 font-semibold text-muted">Ehemalige Radsätze</h2>
+              <Crud table="wheelSets" items={sold} fields={wheelSetFields} noun="Radsatz" title={(s) => s.name} empty="" render={setCard} noAdd />
+            </section>
           )}
-        />
+          {selling && (
+            <Modal title={`${selling.name} als verkauft markieren`} onClose={() => setSelling(null)}>
+              <EntityForm fields={soldFields} initial={{ ...selling, soldDate: today() }}
+                onSubmit={async (v) => {
+                  await save('wheelSets', { ...v, mounted: false })
+                  setSelling(null)
+                }} />
+            </Modal>
+          )}
+        </>
       )}
 
       {tab === 'Reifenwechsel' && (
         <Crud
           table="tireChanges"
           items={[...tireChanges].sort(byDate)}
-          fields={tireChangeFields(wheelSets)}
+          fields={(c) => tireChangeFields(selectableSets(wheelSets, c.wheelSetId))}
           noun="Reifenwechsel"
           template={() => ({ date: today(), km: vehicle.currentKm })}
           title={(c) => `${setName(c.wheelSetId)} montiert`}
           empty="Noch keine Wechsel erfasst. Die Laufleistung je Radsatz wird ab dem ersten Eintrag berechnet."
           onSaved={(c) => {
-            if (tireChanges.every((o) => o.id === c.id || o.km <= c.km)) return mountWheelSet(c.wheelSetId)
+            if (!sold.some((x) => x.id === c.wheelSetId) && tireChanges.every((o) => o.id === c.id || o.km <= c.km)) return mountWheelSet(c.wheelSetId)
           }}
           render={(c) => (
             <>
@@ -90,7 +124,7 @@ export function TiresBrakes() {
         <Crud
           table="measurements"
           items={[...measurements].sort(byDate)}
-          fields={measurementFields(wheelSets)}
+          fields={(m) => measurementFields(selectableSets(wheelSets, m.wheelSetId))}
           noun="Messung"
           template={() => ({ date: today(), km: vehicle.currentKm, wheelSetId: mountedId })}
           title={(m) => `${fmtDate(m.date)} · ${setName(m.wheelSetId)}`}

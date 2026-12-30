@@ -20,23 +20,27 @@ export const confirmRemove = (table: TableName, id: string, name: string) => {
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved }: {
+export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd }: {
   table: K
   items: Tables[K][]
-  fields: Field<Tables[K]>[]
+  fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])
   noun: string
   template?: () => Partial<Tables[K]>
   title: (item: Tables[K]) => string
   render: (item: Tables[K]) => ReactNode
   empty: string
   onSaved?: (item: Draft<Tables[K]>) => unknown
+  /** Für reine Ablagelisten ohne Anlegen-Knopf. */
+  noAdd?: boolean
 }) {
   const [editing, setEditing] = useState<Partial<Tables[K]> | null>(null)
   return (
     <>
-      <div className="no-print mb-3 flex justify-end">
-        <button className="btn btn-primary" onClick={() => setEditing(template?.() ?? {})}><Plus size={16} /> {noun} erfassen</button>
-      </div>
+      {!noAdd && (
+        <div className="no-print mb-3 flex justify-end">
+          <button className="btn btn-primary" onClick={() => setEditing(template?.() ?? {})}><Plus size={16} /> {noun} erfassen</button>
+        </div>
+      )}
       {items.length === 0 && <Empty>{empty}</Empty>}
       <ul className="space-y-3">
         {items.map((item) => (
@@ -52,7 +56,7 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
       {editing && (
         <Modal title={`${noun} ${editing.id ? 'bearbeiten' : 'erfassen'}`} onClose={() => setEditing(null)}>
           <EntityForm
-            fields={fields}
+            fields={typeof fields === 'function' ? fields(editing) : fields}
             initial={editing}
             onSubmit={async (value) => {
               await save(table, value)

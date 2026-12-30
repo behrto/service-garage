@@ -4,6 +4,7 @@ import { collectCosts, summarize } from './costs'
 import { tireMileage } from './tires'
 import { oilIntervals } from './oil'
 import { addMonths } from '../format'
+import { selectableSets } from '../../features/fields'
 import type { MaintenanceEntry, RecurringTask, TireChange } from '../../types'
 
 const base = { createdAt: '', updatedAt: '' }
@@ -51,4 +52,16 @@ describe('Getriebeaufgabe', () => {
     expect(gearboxTitle(t).title).toBe('Getriebe-Service')
   })
   it('lässt eigene Titel unverändert', () => expect(gearboxTitle({ ...t, title: 'Getriebeöl' }, 'DSG').title).toBe('Getriebeöl'))
+})
+
+describe('Verkaufte Radsätze', () => {
+  it('zählen nach dem letzten Wechsel nicht weiter', () => {
+    const change: TireChange = { ...base, id: 'c', date: '2030-01-01', km: 1000, wheelSetId: 'x' }
+    expect(tireMileage([change], 9000, ['x'])).toEqual({ x: 0 })
+  })
+  it('stehen nur für vorhandene Verweise noch zur Wahl', () => {
+    const sets = [{ ...base, id: 'alt', name: 'Alt', soldDate: '2030-01-01' }, { ...base, id: 'neu', name: 'Neu' }]
+    expect(selectableSets(sets).map((s) => s.id)).toEqual(['neu'])
+    expect(selectableSets(sets, 'alt').map((s) => s.id)).toEqual(['alt', 'neu'])
+  })
 })

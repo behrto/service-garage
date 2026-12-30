@@ -61,6 +61,14 @@ export const wheelSetFields: Field<WheelSet>[] = [
   { key: 'notes', label: 'Notizen', type: 'textarea' },
 ]
 
+export const soldFields: Field<WheelSet>[] = [
+  { key: 'soldDate', label: 'Verkauft am', type: 'date', required: true },
+  { key: 'soldPrice', label: 'Verkaufspreis (€)', type: 'number' },
+]
+
+/** Verkaufte Radsätze stehen nicht mehr zur Wahl, außer der Eintrag verweist schon darauf. */
+export const selectableSets = (sets: WheelSet[], currentId?: string) => sets.filter((s) => !s.soldDate || s.id === currentId)
+
 export const tireChangeFields = (sets: WheelSet[]): Field<TireChange>[] => [
   { key: 'date', label: 'Datum', type: 'date', required: true },
   { key: 'km', label: 'Kilometerstand', type: 'number', required: true },

@@ -91,6 +91,9 @@ export interface WheelSet extends Base {
   pressureRear?: number
   dot?: string
   storage?: string
+  /** Gesetzt, sobald der Radsatz nicht mehr vorhanden ist. */
+  soldDate?: string
+  soldPrice?: number
   notes?: string
 }
 
