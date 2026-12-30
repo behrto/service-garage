@@ -14,6 +14,10 @@ describe('Vorhandener Eintrag', () => {
     expect(findSameEntry([old], { category: 'Ölwechsel', km: 12600 })).toBe(old)
     expect(findSameEntry([{ ...old, kmApprox: false }], { category: 'Ölwechsel', km: 12600 })).toBeUndefined()
   })
+  it('entfernt erledigte Merkzettel, eigene Notizen bleiben', () => {
+    expect(mergeEntry({ ...old, notes: 'Datum und Filter noch unbekannt.' }, {}).notes).toBeUndefined()
+    expect(mergeEntry({ ...old, notes: 'Erledigt. Kosten noch einzutragen.' }, {}).notes).toBe('Erledigt.')
+  })
   it('ergänzt nur Lücken und ersetzt den ungefähren Kilometerstand', () => {
     expect(mergeEntry(old, { title: 'Ölwechsel', km: 12345, cost: 50 })).toMatchObject({ id: 'a', title: 'Mein Wechsel', km: 12345, kmApprox: false, cost: 50 })
   })

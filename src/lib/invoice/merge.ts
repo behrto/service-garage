@@ -6,9 +6,14 @@ import type { InvoiceValues } from './parse'
 export const findSameEntry = (entries: MaintenanceEntry[], v: InvoiceValues) =>
   entries.find((e) => e.category === v.category && ((v.date !== undefined && e.date === v.date) || (v.km !== undefined && e.km !== undefined && Math.abs(e.km - v.km) <= (e.kmApprox && !e.date ? 500 : 50))))
 
+/** Entfernt Merkzettel wie „… noch unbekannt.“, die sich mit der Rechnung erledigen. */
+const dropPlaceholders = (notes?: string) =>
+  notes?.split(/(?<=\.)\s+/).filter((s) => !/noch (unbekannt|einzutragen)/i.test(s)).join(' ') || undefined
+
 /** Selbst eingetragene Werte bleiben, die Rechnung füllt nur Lücken. Ein „ca.“-Kilometerstand wird ersetzt. */
 export function mergeEntry(old: MaintenanceEntry, v: InvoiceValues): MaintenanceEntry {
   const merged = { ...v, ...old }
+  merged.notes = dropPlaceholders(old.notes) ?? v.notes
   if (old.kmApprox && v.km !== undefined) Object.assign(merged, { km: v.km, kmApprox: false })
   return merged
 }
