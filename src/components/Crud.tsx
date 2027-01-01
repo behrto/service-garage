@@ -2,7 +2,7 @@ import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Field } from '../features/fields'
-import type { TableName, Tables } from '../lib/db'
+import { db, type TableName, type Tables } from '../lib/db'
 import { remove, save, type Draft } from '../lib/repo'
 import { EntityForm } from './EntityForm'
 import { Empty, Modal } from './ui'
@@ -16,12 +16,17 @@ export function RecordActions({ onEdit, onDelete }: { onEdit: () => void; onDele
   )
 }
 
-export const confirmRemove = (table: TableName, id: string, name: string) => {
-  if (window.confirm(`„${name}“ wirklich löschen?`)) return remove(table, id)
+/** Fragt nach, löscht und meldet, ob gelöscht wurde. Dateien bleiben erhalten. */
+export async function confirmRemove(table: Exclude<TableName, 'attachments'>, id: string, name: string) {
+  const files = (await db.attachments.where('linkIds').equals(id).toArray()).filter((d) => d.links.some((l) => l.table === table && l.id === id)).length
+  const note = !files ? '' : `\n\n${files === 1 ? 'Die zugehörige Datei bleibt' : `Die ${files} zugehörigen Dateien bleiben`} unter „Dokumente“ erhalten.`
+  if (!window.confirm(`„${name}“ wirklich löschen?${note}`)) return false
+  await remove(table, id)
+  return true
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, summary, empty, onSaved, noAdd, collapsible, actions, toolbarTarget }: {
+export function Crud<K extends Exclude<TableName, 'attachments'>>({ table, items, fields, noun, template, title, render, summary, empty, onSaved, noAdd, collapsible, actions, toolbarTarget }: {
   table: K
   items: Tables[K][]
   fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])

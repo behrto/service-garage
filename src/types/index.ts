@@ -55,15 +55,46 @@ export interface MaintenanceEntry extends Base {
   oilFilter?: string
 }
 
-export interface Attachment extends Base {
-  entryId: string
+export const LINK_TABLES = ['vehicle', 'maintenance', 'expenses', 'wheelSets', 'tireChanges', 'brakes', 'care', 'modifications', 'tasks'] as const
+export type LinkTable = (typeof LINK_TABLES)[number]
+export interface FileLink {
+  table: LinkTable
+  id: string
+}
+
+export const DOC_CATEGORIES = ['Kaufvertrag', 'Fahrzeugunterlagen', 'Zulassungsbescheinigung', 'Versicherung', 'Kfz-Steuer', 'Wartungsrechnung', 'Reparaturrechnung', 'Ölwechsel', 'Inspektion', 'HU-/AU-Bericht', 'Gutachten', 'ABE', 'TÜV-Eintragung', 'Reifen und Felgen', 'Garantie', 'Zubehör', 'Umbauten', 'Bedienungsanleitung', 'Sonstiges'] as const
+export type DocCategory = (typeof DOC_CATEGORIES)[number]
+
+/** Freiwillige Angaben zu einem Dokument. Betrag und km sind rein informativ. */
+export interface DocMeta {
+  title?: string
+  category?: DocCategory
+  issuer?: string
+  docDate?: string
+  validUntil?: string
+  invoiceNumber?: string
+  amount?: number
+  km?: number
+  tags?: string
+  notes?: string
+}
+
+/** Metadaten einer Datei. Der Inhalt liegt in der Tabelle `files` unter derselben ID. */
+export interface Attachment extends Base, DocMeta {
+  links: FileLink[]
+  /** Aus `links` abgeleitet, nur für den Index. */
+  linkIds: string[]
   name: string
   mime: string
   size: number
-  dataUrl: string
   /** Fotos für die Galerie; ohne Angabe ist der Anhang ein Dokument. */
   kind?: 'photo'
   stage?: PhotoStage
+}
+
+export interface StoredFile {
+  id: string
+  dataUrl: string
 }
 
 export type Priority = 'hoch' | 'mittel' | 'niedrig'

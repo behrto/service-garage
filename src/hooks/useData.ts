@@ -10,7 +10,8 @@ import { incompleteCosts } from '../lib/calc/modifications'
 import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
 
 type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
-export type Data = Lists & { vehicle: Tables['vehicle']; settings: Tables['settings'] }
+/** `attachments` sind nur die Metadaten der Dokumente, ohne Inhalte. */
+export type Data = Lists & { vehicle: Tables['vehicle']; settings: Tables['settings']; attachments?: Tables['attachments'][] }
 
 const alive = async <T extends { deletedAt?: string }>(q: Promise<T[]>) => (await q).filter((r) => !r.deletedAt)
 
@@ -29,6 +30,7 @@ export function useLoadData(): Data | undefined {
       care: await alive(db.care.toArray()),
       expenses: await alive(db.expenses.toArray()),
       modifications: await alive(db.modifications.toArray()),
+      attachments: await alive(db.attachments.toArray()),
     }
   })
 }

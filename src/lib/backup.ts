@@ -1,8 +1,11 @@
+import Dexie from 'dexie'
 import { z } from 'zod'
 import { db, TABLE_NAMES, type TableName } from './db'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
-import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, PHOTO_STAGES } from '../types'
+import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, DOC_CATEGORIES, LINK_TABLES, MOD_CATEGORIES, MOD_STATUS, PHOTO_STAGES } from '../types'
 import { safeLink } from './calc/modifications'
+import { backupAttachment, migrateAttachment, type RawAttachment } from './calc/attachments'
+import type { Attachment, LinkTable, StoredFile } from '../types'
 
 const base = { id: z.string().min(1), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().optional() }
 const rec = <T extends z.ZodRawShape>(shape: T) => z.array(z.looseObject({ ...base, ...shape })).default([])
@@ -18,7 +21,12 @@ const schema = z.object({
   data: z.object({
     vehicle: rec({ currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date) }),
     maintenance: rec({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
-    attachments: rec({ entryId: str, name: str, mime: str, size: n, dataUrl: z.string().startsWith('data:'), kind: opt(z.literal('photo')), stage: opt(z.enum(PHOTO_STAGES)) }),
+    // Alte Dateien haben nur `entryId`, neuere `links`.
+    attachments: rec({
+      entryId: opt(str), links: opt(z.array(z.object({ table: z.enum(LINK_TABLES), id: str }))), name: str, mime: str, size: n,
+      dataUrl: z.string().startsWith('data:'), missing: opt(z.boolean()), kind: opt(z.literal('photo')), stage: opt(z.enum(PHOTO_STAGES)),
+      title: opt(str), category: opt(z.enum(DOC_CATEGORIES)), issuer: opt(str), docDate: opt(date), validUntil: opt(date), invoiceNumber: opt(str), amount: opt(n), km: opt(n), tags: opt(str), notes: opt(str),
+    }),
     tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n), sourceId: opt(str), autoTitle: opt(str), autoDate: opt(date), autoRemoved: opt(z.boolean()) }),
     wheelSets: rec({ name: str, soldDate: opt(date), boughtDate: opt(date), price: opt(n), soldPrice: opt(n), initialKm: opt(n), initialTread: opt(n), soldKm: opt(n) }),
     tireChanges: rec({ date, km: opt(n), wheelSetId: str, cost: opt(n), action: opt(z.enum(['Montage', 'Demontage'])) }),
@@ -59,29 +67,77 @@ export function parseBackup(text: string): Backup {
   return r.data
 }
 
+/** Liest alles in einer Transaktion, damit Metadaten und Inhalte zusammenpassen. */
 export async function createBackup() {
-  const data = await db.transaction('r', TABLE_NAMES.map(t => db.table(t)), async () =>
-    Object.fromEntries(await Promise.all(TABLE_NAMES.map(async t => [t, await db.table(t).toArray()]))))
+  const data = await db.transaction('r', [...TABLE_NAMES.map(t => db.table(t)), db.files], async () => {
+    const tables: Record<string, unknown[]> = Object.fromEntries(await Promise.all(TABLE_NAMES.map(async t => [t, await db.table(t).toArray()])))
+    const attachments = tables.attachments as Attachment[]
+    const files = await db.files.bulkGet(attachments.map(a => a.id))
+    tables.attachments = attachments.map((a, i) => backupAttachment(a, files[i]?.dataUrl))
+    return tables
+  })
   return { app: 'service-garage', version: 1, exportedAt: new Date().toISOString(), data } as unknown as Backup
+}
+
+/** Namen der Anhänge, zu denen kein Inhalt vorhanden ist. */
+export const missingFiles = (backup: Backup) => backup.data.attachments.filter(a => a.missing).map(a => a.name)
+
+/** Bereitet die Anhänge eines Backups für die Datenbank auf. */
+export function splitAttachments(data: Backup['data']) {
+  const ids = (rows: { id: string }[]) => new Set(rows.map(r => r.id))
+  const [maintenance, modifications] = [ids(data.maintenance), ids(data.modifications)]
+  const tableOf = (id: string): LinkTable | undefined => maintenance.has(id) ? 'maintenance' : modifications.has(id) ? 'modifications' : undefined
+  const parts = data.attachments.map(a => migrateAttachment(a as unknown as RawAttachment, tableOf))
+  return {
+    attachments: parts.map(p => p.meta),
+    files: parts.flatMap(p => p.dataUrl === undefined ? [] : [{ id: p.meta.id, dataUrl: p.dataUrl }]),
+  }
 }
 
 /** Ersetzt alle lokalen Daten. Schlägt etwas fehl, bleibt der alte Stand erhalten. */
 export async function restoreBackup(backup: Backup) {
-  const data = backup.data as unknown as Record<TableName, object[]>
-  await db.transaction('rw', TABLE_NAMES.map((t) => db.table(t)), async () => {
+  const { attachments, files } = splitAttachments(backup.data)
+  const data = { ...backup.data, attachments } as unknown as Record<TableName, object[]>
+  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files], async () => {
     for (const t of TABLE_NAMES) {
       await db.table(t).clear()
       await db.table(t).bulkAdd(data[t])
     }
+    await db.files.clear()
+    await db.files.bulkAdd(files)
     if (!data.vehicle.length) await db.vehicle.add(defaultVehicle())
     await db.settings.put({ ...defaultSettings(), ...(await db.settings.get('settings')), setupDone: true })
   })
 }
 
+/**
+ * Notausgang, falls sich die Datenbank nicht auf die neue Version umstellen lässt:
+ * öffnet sie unverändert und erstellt ein Backup im gespeicherten Stand.
+ */
+export async function createRawBackup() {
+  const raw = new Dexie('service-garage')
+  await raw.open()
+  try {
+    const data: Record<string, unknown[]> = {}
+    for (const table of raw.tables) data[table.name] = await table.toArray()
+    // Ist schon umgestellt, gehören die Inhalte für das Backup wieder an die Anhänge.
+    if (data.files) {
+      const content = new Map((data.files as StoredFile[]).map(f => [f.id, f.dataUrl]))
+      data.attachments = (data.attachments as Attachment[]).map(a => backupAttachment(a, content.get(a.id)))
+      delete data.files
+    }
+    return JSON.stringify({ app: 'service-garage', version: 1, exportedAt: new Date().toISOString(), data })
+  } finally {
+    raw.close()
+  }
+}
+
 export async function importFile(file: File, beforeRestore?: () => void): Promise<boolean> {
   const backup = parseBackup(await file.text())
   const when = new Date(backup.exportedAt).toLocaleDateString('de-DE')
-  if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.`)) return false
+  const missing = missingFiles(backup).length
+  const warning = missing ? `\n\nAchtung: Bei ${missing} Datei(en) fehlt in diesem Backup der Inhalt.` : ''
+  if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.${warning}`)) return false
   beforeRestore?.()
   await restoreBackup(backup)
   return true

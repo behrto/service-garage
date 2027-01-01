@@ -63,10 +63,9 @@ export function HuReminder({ states }: { states: TaskState[] }) {
           {error && <p role="alert">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             {hu && mode === 'edit' && <button type="button" className="btn" disabled={busy} onClick={async () => {
-              const removal = confirmRemove('tasks', HU_ID, 'HU-Erinnerung')
-              if (removal) {
-                try { await removal; setMode(undefined) } catch (err) { setError((err as Error).message) }
-              }
+              try {
+                if (await confirmRemove('tasks', HU_ID, 'HU-Erinnerung')) setMode(undefined)
+              } catch (err) { setError((err as Error).message) }
             }}>Erinnerung löschen</button>}
             <button className="btn btn-primary" disabled={busy}>Speichern</button>
           </div>

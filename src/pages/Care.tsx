@@ -1,3 +1,4 @@
+import { Attachments } from '../components/Attachments'
 import { Crud } from '../components/Crud'
 import { Details, PageHeader } from '../components/ui'
 import { CARE_TYPES, careFields } from '../features/fields'
@@ -36,6 +37,7 @@ export function Care() {
           <>
             <p className="text-sm text-muted">{fmtDate(c.date)} · {fmtKm(c.km)}</p>
             <Details items={[['Produkte', c.products ?? NA], ['Kosten', fmtEur(c.cost)], ['Notizen', c.notes ?? '–']]} />
+            <Attachments compact table="care" id={c.id} title={c.type} date={c.date} />
           </>
         )}
       />

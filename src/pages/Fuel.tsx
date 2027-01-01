@@ -1,3 +1,4 @@
+import { Attachments } from '../components/Attachments'
 import { Crud } from '../components/Crud'
 import { Details, PageHeader, Stat } from '../components/ui'
 import { fuelFields } from '../features/fields'
@@ -37,6 +38,7 @@ export function Fuel() {
             {(!e.fill || !e.liters || e.km === undefined) && <p className="text-sm text-accent-text">Für die Messung bitte Tankdaten ergänzen.</p>}
             {interval && <p className="mt-2 font-semibold text-accent-text">{fmtNum(interval.consumption)} l/100 km auf {fmtKm(interval.km)}</p>}
             <Details items={[['Menge', e.liters ? volume(e.liters) : '–'], ['Literpreis', e.liters ? price(e.amount / e.liters) : '–'], ['Notizen', e.notes ?? '–']]} />
+            <Attachments compact table="expenses" id={e.id} title="Tankbeleg" date={e.date} />
           </>
         }}
       />

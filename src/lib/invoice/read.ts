@@ -1,5 +1,6 @@
 /** Liest Text aus Fotos (auch HEIC) und PDFs. Alles passiert im Browser, nichts wird hochgeladen. */
 import type { Scheduler } from 'tesseract.js'
+import { readDataUrl } from '../files'
 import { flattenShadows } from './flatten'
 import { buildPdf, type PdfPage } from './pdf'
 
@@ -13,14 +14,6 @@ export interface Scan {
 
 const MAX_SIDE = 2200
 const MAX_PDF = 8 * 1024 * 1024
-
-const readDataUrl = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(r.result as string)
-    r.onerror = () => reject(r.error)
-    r.readAsDataURL(blob)
-  })
 
 const toBlob = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Bild konnte nicht verarbeitet werden.'))), 'image/jpeg', 0.8))
@@ -41,10 +34,16 @@ export async function photoToJpeg(file: File, maxSide = 1600) {
   return { name: `${file.name.replace(/\.[^.]+$/, '') || 'Foto'}.jpg`, mime: 'image/jpeg', size: blob.size, dataUrl: await readDataUrl(blob) }
 }
 
-async function toCanvas(file: File, maxSide: number): Promise<HTMLCanvasElement> {
+export async function loadPdfjs() {
+  const pdfjs = await import('pdfjs-dist')
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  return pdfjs
+}
+
+export async function toCanvas(file: Blob & { name?: string }, maxSide: number): Promise<HTMLCanvasElement> {
   // Safari liest HEIC selbst. Nur sonst wird die (langsame) Umwandlung gebraucht.
   const bitmap = await createImageBitmap(file).catch(async (err) => {
-    if (!/\.hei[cf]$/i.test(file.name) && !/hei[cf]/i.test(file.type)) throw err
+    if (!/\.hei[cf]$/i.test(file.name ?? '') && !/hei[cf]/i.test(file.type)) throw err
     const { heicTo } = await import('heic-to')
     return heicTo({ blob: file, type: 'bitmap' })
   })
@@ -77,8 +76,7 @@ export async function photosToPdf(photos: File[], name: string) {
 }
 
 async function readPdf(file: File, recognize: (c: HTMLCanvasElement) => Promise<string>) {
-  const pdfjs = await import('pdfjs-dist')
-  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  const pdfjs = await loadPdfjs()
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
   const pdf = await task.promise
   const pages: string[] = []

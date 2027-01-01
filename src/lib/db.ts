@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
-import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, TireChange, TireMeasurement, Vehicle, WheelSet } from '../types'
+import { migrateAttachment } from './calc/attachments'
+import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, StoredFile, TireChange, TireMeasurement, Vehicle, WheelSet } from '../types'
 import { defaultSettings, defaultTasks, defaultVehicle } from '../data/defaults'
 
 export interface Tables {
@@ -20,12 +21,31 @@ export type TableName = keyof Tables
 
 export const TABLE_NAMES: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications', 'settings']
 
-export const db = new Dexie('service-garage') as Dexie & { [K in TableName]: Table<Tables[K], string> }
+/** `files` steht bewusst nicht in TABLE_NAMES: Im Backup liegt der Inhalt am Anhang. */
+export const db = new Dexie('service-garage') as Dexie & { [K in TableName]: Table<Tables[K], string> } & { files: Table<StoredFile, string> }
 
 // Bereits ausgelieferte Versionen bleiben unverändert; neue Tabellen kommen als neue Version dazu.
 const V1: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'settings']
 db.version(1).stores(Object.fromEntries(V1.map((n) => [n, n === 'attachments' ? 'id, entryId' : 'id'])))
 db.version(2).stores({ modifications: 'id' })
+// Version 3: Inhalte wandern nach `files`, `entryId` wird zu `links`. Alles in einer Transaktion,
+// ein Fehler lässt den alten Stand unverändert. Immer nur ein Anhang liegt im Speicher.
+db.version(3).stores({ attachments: 'id, *linkIds', files: 'id' }).upgrade(async (tx) => {
+  for (const id of await tx.table('attachments').toCollection().primaryKeys()) await convertAttachment((name) => tx.table(name), id as string)
+})
+
+/** Stellt einen Anhang im alten Format um. Muss innerhalb einer Transaktion laufen. */
+export async function convertAttachment(table: (name: string) => Table, id: string) {
+  const old = await table('attachments').get(id)
+  if (!old) return
+  const entryId: string | undefined = old.entryId || undefined
+  const target = !entryId ? undefined
+    : (await table('maintenance').get(entryId)) ? 'maintenance' as const
+      : (await table('modifications').get(entryId)) ? 'modifications' as const : undefined
+  const { meta, dataUrl } = migrateAttachment(old, () => target)
+  if (dataUrl !== undefined) await table('files').put({ id, dataUrl })
+  await table('attachments').put(meta)
+}
 
 db.on('populate', (tx) => {
   tx.table('vehicle').add(defaultVehicle())

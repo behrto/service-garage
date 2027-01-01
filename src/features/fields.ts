@@ -1,7 +1,7 @@
 /** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
 import { fmtDate, fmtEur } from '../lib/format'
 import { WHEEL_LABEL, WHEELS, ZONES } from '../lib/calc/tires'
-import { FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, type Modification, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
+import { DOC_CATEGORIES, FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, type DocMeta, type Modification, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
 
 export interface Field<T = object> {
   key: keyof T & string
@@ -234,4 +234,17 @@ export const modificationFields = (links: { value: string; label: string }[]): F
     { key: 'notes', label: 'Notizen', type: 'textarea' },
     { key: 'noAutoTasks', label: 'Keine automatischen Aufgaben für diesen Umbau', type: 'checkbox' },
   ]),
+]
+
+export const documentFields: Field<DocMeta>[] = [
+  { key: 'title', label: 'Titel' },
+  { key: 'category', label: 'Kategorie', type: 'select', options: DOC_CATEGORIES },
+  { key: 'issuer', label: 'Aussteller' },
+  { key: 'docDate', label: 'Dokumentdatum', type: 'date' },
+  { key: 'validUntil', label: 'Gültig bis', type: 'date' },
+  { key: 'invoiceNumber', label: 'Rechnungsnummer' },
+  { key: 'amount', label: 'Betrag (€) – nur zur Info, zählt nicht zu den Kosten', type: 'number' },
+  { key: 'km', label: 'Kilometerstand – ändert den Fahrzeugstand nicht', type: 'number' },
+  { key: 'tags', label: 'Schlagwörter', placeholder: 'z. B. Garantie, 2026' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
 ]

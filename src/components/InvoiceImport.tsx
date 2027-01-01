@@ -7,7 +7,7 @@ import { scanName } from '../lib/invoice/pdf'
 import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
 import { parseInvoice } from '../lib/invoice/parse'
 import { pdfAttachment, scanFiles, type Scan } from '../lib/invoice/read'
-import { save } from '../lib/repo'
+import { createDocument, save } from '../lib/repo'
 import type { MaintenanceEntry } from '../types'
 import { EntityForm } from './EntityForm'
 import { Modal } from './ui'
@@ -57,7 +57,7 @@ export function useInvoiceImport() {
               const entryId = await save('maintenance', v)
               const files = [...draft.files]
               if (draft.pages.length) files.push(await pdfAttachment(draft.pages, scanName(v.title, v.date)))
-              for (const file of files) await save('attachments', { entryId, ...file })
+              for (const file of files) await createDocument({ ...file, links: [{ table: 'maintenance', id: entryId }] })
               setDraft(null)
             }} />
         </Modal>

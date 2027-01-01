@@ -32,7 +32,15 @@ Heißt das Repository anders, muss `base` in `vite.config.ts` angepasst werden.
 
 In der Wartungshistorie lassen sich Fotos (auch HEIC) oder PDFs einlesen. Die Texterkennung läuft im Browser, nichts wird hochgeladen. Die erkannten Werte werden vor dem Speichern geprüft.
 
-Alle Fotos werden als **ein** Scan-PDF (Schatten ausgeglichen, benannt nach Maßnahme und Datum) an den Eintrag gehängt und lassen sich dort herunterladen. Das gilt auch für „Rechnung / Dokument anhängen“. Die Originalfotos speichert die App nicht. PDFs, etwa ein Scan aus der Notizen-App, bleiben unverändert.
+Alle Fotos werden als **ein** Scan-PDF (Schatten ausgeglichen, benannt nach Maßnahme und Datum) an den Eintrag gehängt und lassen sich dort herunterladen. Das gilt auch für „Rechnung / Dokument anhängen“. Die Originalfotos speichert die App dabei nicht. PDFs, etwa ein Scan aus der Notizen-App, bleiben unverändert.
+
+## Dokumente und Anhänge
+
+Unter **Dokumente** (mobil unter **Mehr**) liegen alle Dateien an einem Ort, auch die Anhänge der Einträge. Möglich sind PDF (bis 8 MB), JPG, PNG und HEIC. Bei mehreren Bildern wählst du „ein gemeinsames PDF“ oder „einzelne Dateien“; einzeln bleiben die Originale unverändert.
+
+Ein Dokument kann mit mehreren Einträgen oder dem Fahrzeug verknüpft sein. Fehlen Titel, Kategorie oder Datum, zeigt die App die Angaben des verknüpften Eintrags an, ohne sie zu speichern. Betrag und Kilometerstand am Dokument dienen nur zur Information: Sie zählen nicht zu den Kosten und ändern den Fahrzeugstand nicht.
+
+Einen Eintrag zu löschen oder eine Datei dort zu entfernen, löst nur die Verknüpfung. Endgültig wird eine Datei auf der Seite „Dokumente“ gelöscht, ebenso in der Galerie, wenn ein Foto nur dort verknüpft ist. Beides fragt vorher nach. Dort gibt es auch den ZIP-Export und unter „Speicher und Aufräumen“ den belegten Platz.
 
 ## Phase 1 – Alltag
 
@@ -53,8 +61,6 @@ Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate 
 
 Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Hinweise erscheinen in der App, ohne Push-Nachrichten.
 
-Noch geplant sind Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
-
 ## Phase 3 – Erweiterungen (geplant)
 
 Optionale Gerätesynchronisierung mit Supabase, mehrere Fahrzeuge, Push-Erinnerungen, Wertentwicklung und ein Verkaufsbericht auf Basis der bestehenden Kosten pro Kilometer und Druckansicht. Vor Cloud-Nutzung Datenschutz, Benutzerzugriff und Konfliktbehandlung klären.
@@ -62,6 +68,8 @@ Optionale Gerätesynchronisierung mit Supabase, mehrere Fahrzeuge, Push-Erinneru
 ## Daten und Datenschutz
 
 - Alle Daten liegen in IndexedDB, nur in diesem Browser. Es gibt keine Synchronisierung.
+- Dateiinhalte liegen getrennt von ihren Angaben, sind aber im JSON-Backup enthalten. Viele große Dateien machen das Backup entsprechend groß. Das ZIP enthält nur die Dateien und ersetzt kein Backup.
+- Fehlt zu einem Dokument der Inhalt, meldet das die App beim Sichern.
 - Regelmäßig unter *Einstellungen* ein JSON-Backup speichern. Auf ein anderes Gerät kommt man über Backup und Import.
 - Persönliche Daten und Backups gehören nicht ins Repository.
 

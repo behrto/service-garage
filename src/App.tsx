@@ -1,8 +1,13 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { DataContext, useLoadData } from './hooks/useData'
 import { applyAccent } from './lib/theme'
+import { createRawBackup } from './lib/backup'
+import { db } from './lib/db'
+import { repairAttachments } from './lib/repo'
+import { download } from './lib/export'
+import { today } from './lib/format'
 import { Fuel } from './pages/Fuel'
 import { Care } from './pages/Care'
 import { Dashboard } from './pages/Dashboard'
@@ -17,8 +22,32 @@ import { VehiclePage } from './pages/VehiclePage'
 // Die Diagrammbibliothek wird erst bei Bedarf geladen.
 const Costs = lazy(() => import('./pages/Costs'))
 const Modifications = lazy(() => import('./pages/Modifications'))
+const Documents = lazy(() => import('./pages/Documents'))
 
+/** Öffnet erst die Datenbank. Scheitert die Umstellung, bleiben die Daten unverändert und lassen sich sichern. */
 export function App() {
+  const [state, setState] = useState<'open' | 'ready' | Error>('open')
+  useEffect(() => {
+    db.open().then(repairAttachments).then(() => setState('ready'), setState)
+  }, [])
+  if (state === 'ready') return <Garage />
+  if (state === 'open') return <p className="p-8 text-muted">Lade Daten …</p>
+  return (
+    <div role="alert" className="mx-auto max-w-xl space-y-3 p-8">
+      <h1 className="text-lg font-semibold">Die Daten konnten nicht geöffnet werden</h1>
+      <p className="text-sm text-muted">Deine Daten wurden nicht verändert. Schließe andere Tabs dieser App, prüfe den freien Speicherplatz und lade die Seite neu. Vorsichtshalber kannst du den gespeicherten Stand als Datei sichern.</p>
+      <p className="break-words text-xs text-muted">{state.message}</p>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>Neu laden</button>
+        <button className="btn" onClick={async () => {
+          try { download(`service-garage-backup-${today()}.json`, await createRawBackup(), 'application/json') } catch (e) { window.alert(`Sicherung fehlgeschlagen: ${(e as Error).message}`) }
+        }}>Daten sichern</button>
+      </div>
+    </div>
+  )
+}
+
+function Garage() {
   const data = useLoadData()
   const accent = data?.settings.accent
   useEffect(() => {
@@ -42,6 +71,7 @@ export function App() {
                 <Route path="tankbuch" element={<Fuel />} />
                 <Route path="pflege" element={<Care />} />
                 <Route path="umbauten" element={<Modifications />} />
+                <Route path="dokumente" element={<Documents />} />
                 <Route path="kosten" element={<Costs />} />
                 <Route path="fahrzeug" element={<VehiclePage />} />
                 <Route path="einstellungen" element={<Settings />} />

@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import { createBackup, parseBackup } from './backup'
+import { createBackup, missingFiles, parseBackup } from './backup'
 
 type Picker = (options: { suggestedName: string }) => Promise<FileSystemFileHandle>
 const picker = (globalThis as typeof globalThis & { showSaveFilePicker?: Picker }).showSaveFilePicker
@@ -36,6 +36,7 @@ export async function startBackup() {
     }
     let stopped = false
     let pending = ''
+    let note = ''
     let busy = false
     function fail() {
       if (stopped) return
@@ -63,7 +64,7 @@ export async function startBackup() {
             throw error
           }
           previous = await file.getFile()
-          if (!stopped && !pending) publish({ active: true, message: file.name + ' · Gesichert um ' + new Date().toLocaleTimeString('de-DE') })
+          if (!stopped && !pending) publish({ active: true, message: file.name + ' · Gesichert um ' + new Date().toLocaleTimeString('de-DE') + note })
         }
       } catch { fail() }
       finally { busy = false }
@@ -73,7 +74,8 @@ export async function startBackup() {
       next(backup) {
         try {
           const content = JSON.stringify(backup)
-          parseBackup(content)
+          const missing = missingFiles(parseBackup(content)).length
+          note = missing ? ` · Achtung: ${missing} Datei(en) ohne Inhalt, siehe Dokumente` : ''
           pending = content
           publish({ active: true, message: 'Sicherung läuft …' })
           void flush()

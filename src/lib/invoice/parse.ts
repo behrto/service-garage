@@ -102,3 +102,13 @@ export function parseInvoice(text: string): InvoiceValues {
   v.parts = findParts(text) || undefined
   return Object.fromEntries(Object.entries(v).filter(([, value]) => value !== undefined))
 }
+
+/** Rechnungs- oder Belegnummer mit Beschriftung in derselben Zeile. */
+export function findInvoiceNumber(text: string): string | undefined {
+  const label = String.raw`(?:rechnungs?[ \t]*-?[ \t]*(?:nr|nummer|no)|re\.?-nr|beleg[ \t]*-?[ \t]*(?:nr|nummer)|invoice[ \t]*(?:no|number))`
+  for (const m of text.matchAll(new RegExp(String.raw`(?<![a-zäöü])${label}(?![a-zäöü])\.?[ \t]*[:#]?[ \t]*([A-Z0-9][A-Z0-9\-\/_.]*[A-Z0-9])`, 'gi'))) {
+    const value = m[1]
+    // Ohne Ziffer ist es ein Wort, mit Datumsform das Datum der Nachbarspalte.
+    if (value.length >= 3 && /\d/.test(value) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(value)) return value
+  }
+}

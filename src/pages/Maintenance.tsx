@@ -48,7 +48,7 @@ function EntryList({ items, category, ...toolbar }: { items: MaintenanceEntry[];
               ...(e.notes ? ([['Notizen', e.notes]] as [string, string][]) : []),
             ]}
           />
-          <Attachments entryId={e.id} title={e.title} date={e.date} />
+          <Attachments table="maintenance" id={e.id} title={e.title} date={e.date} />
         </>
       )}
     />
