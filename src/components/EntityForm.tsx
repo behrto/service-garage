@@ -4,7 +4,6 @@ import { EDITING_LOCK } from '../lib/sync/status'
 
 type Values = Record<string, string | boolean | string[]>
 
-/** Formular aus Feldbeschreibungen. Nicht angezeigte Werte (z. B. id) bleiben erhalten. */
 /** Solange ein Formular bearbeitet wird, übernimmt der Abgleich nichts, auch aus anderen Tabs. */
 function useEditingLock(active: boolean) {
   useEffect(() => {
@@ -16,6 +15,7 @@ function useEditingLock(active: boolean) {
   }, [active])
 }
 
+/** Formular aus Feldbeschreibungen. Nicht angezeigte Werte (z. B. id) bleiben erhalten. */
 export function EntityForm<T extends object>({ fields, initial, onSubmit, submitLabel = 'Speichern', passive = false }: {
   fields: Field<T>[]
   initial: Partial<T>

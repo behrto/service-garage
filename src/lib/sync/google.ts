@@ -206,7 +206,7 @@ export function driveProvider(): Provider {
       filesFolder ??= (await folder('files', 'dateien', root))[0].id
       // `fetch` auf eine data-URL liefert die Bytes samt Dateiart, ohne Netzzugriff.
       const blob = await (await fetch(dataUrl)).blob()
-      const file = await upload(undefined, { name: id, parents: [filesFolder], appProperties: { sg: 'content', file: id } }, blob)
+      const file = await upload(undefined, { name: id, parents: [filesFolder], ...(blob.type ? { mimeType: blob.type } : {}), appProperties: { sg: 'content', file: id } }, blob)
       contents.set(id, file.id)
     },
     // Nur die eigenen Dateien. Ordner bleiben, damit nichts verschwindet, was der Nutzer hineingelegt hat.
