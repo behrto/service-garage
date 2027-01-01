@@ -1,14 +1,28 @@
-import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { Field } from '../features/fields'
+import { EDITING_LOCK } from '../lib/sync/status'
 
 type Values = Record<string, string | boolean | string[]>
 
+/** Solange ein Formular bearbeitet wird, übernimmt der Abgleich nichts, auch aus anderen Tabs. */
+function useEditingLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !navigator.locks) return
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    void navigator.locks.request(EDITING_LOCK, { mode: 'shared' }, () => held)
+    return release
+  }, [active])
+}
+
 /** Formular aus Feldbeschreibungen. Nicht angezeigte Werte (z. B. id) bleiben erhalten. */
-export function EntityForm<T extends object>({ fields, initial, onSubmit, submitLabel = 'Speichern' }: {
+export function EntityForm<T extends object>({ fields, initial, onSubmit, submitLabel = 'Speichern', passive = false }: {
   fields: Field<T>[]
   initial: Partial<T>
   onSubmit: (value: T) => unknown
   submitLabel?: string
+  /** Dauerhaft sichtbares Formular: zählt erst als in Bearbeitung, wenn etwas geändert wurde. */
+  passive?: boolean
 }) {
   const uid = useId()
   const [values, setValues] = useState<Values>(() =>
@@ -21,7 +35,12 @@ export function EntityForm<T extends object>({ fields, initial, onSubmit, submit
     ),
   )
   const [busy, setBusy] = useState(false)
-  const set = (key: string, v: Values[string]) => setValues((old) => ({ ...old, [key]: v }))
+  const [dirty, setDirty] = useState(false)
+  useEditingLock(dirty || !passive)
+  const set = (key: string, v: Values[string]) => {
+    setDirty(true)
+    setValues((old) => ({ ...old, [key]: v }))
+  }
   const visible = fields.filter((f) => !f.show || f.show(values))
 
   async function submit(e: FormEvent) {
@@ -38,6 +57,7 @@ export function EntityForm<T extends object>({ fields, initial, onSubmit, submit
     setBusy(true)
     try {
       await onSubmit(result as T)
+      setDirty(false)
     } catch (err) {
       window.alert(`Speichern fehlgeschlagen: ${(err as Error).message}`)
     } finally {

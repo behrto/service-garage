@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
 import { CarFront, Fuel, CircleDot, FileText, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet, Warehouse } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { loadNotice, subscribeSync, syncStatus } from '../lib/sync/status'
 import { useData } from '../hooks/useData'
 import { isActive, vehicleLabel } from '../lib/calc/vehicles'
 import { selectVehicle } from '../lib/repo'
@@ -48,6 +50,27 @@ function VehicleSwitcher({ className }: { className: string }) {
   )
 }
 
+/** Dezenter Hinweis, wenn der Abgleich etwas braucht. */
+function SyncNotice() {
+  const notice = useLiveQuery(loadNotice)
+  const { phase } = useSyncExternalStore(subscribeSync, syncStatus)
+  const { pathname } = useLocation()
+  if (!notice || pathname === '/einstellungen') return null
+  const text = notice.conflicts ? `Abgleich: ${notice.conflicts} ${notice.conflicts === 1 ? 'Konflikt wartet' : 'Konflikte warten'} auf deine Entscheidung.`
+    : !notice.connected ? undefined
+      : notice.decision ? 'Der Abgleich wartet auf deine Entscheidung.'
+        : phase === 'auth' ? 'Zum Abgleichen bitte wieder bei Google anmelden.'
+          : phase === 'update' ? 'Abgleich angehalten: Bitte die App neu laden.'
+            : phase === 'full' ? 'Abgleich angehalten: Der Cloud-Speicher ist voll.' : undefined
+  if (!text) return null
+  return (
+    <p role="status" className="card no-print mb-4 flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+      <span className="min-w-0 break-words">{text}</span>
+      <Link to="/einstellungen" className="inline-flex min-h-11 items-center underline sm:min-h-8">Ansehen</Link>
+    </p>
+  )
+}
+
 export function Layout() {
   const { vehicle } = useData()
   const auto = useSyncExternalStore(subscribe, snapshot)
@@ -69,6 +92,7 @@ export function Layout() {
       </aside>
       <main className="mx-auto w-full min-w-0 max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
         {auto.error && <p role="alert" className="card mb-4">{auto.message}</p>}
+        <SyncNotice />
         <VehicleSwitcher className="mb-4 lg:hidden" />
         {!isActive(vehicle) && (
           <p className="card no-print mb-4 break-words text-sm">{vehicleLabel(vehicle)} ist {vehicle.status === 'Verkauft' ? 'als verkauft markiert' : 'archiviert'}. Alle Daten bleiben einsehbar; in Übersichten werden keine fälligen Aufgaben angezeigt.</p>

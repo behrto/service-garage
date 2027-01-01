@@ -10,3 +10,5 @@ public/ocr
 # Private Backups gehören nie ins Repository
 *meine-daten*.json
 service-garage-backup*.json
+# Lokale Einstellungen wie die Client-ID
+.env*.local

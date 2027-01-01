@@ -7,6 +7,7 @@ import { createRawBackup } from './lib/backup'
 import { db } from './lib/db'
 import { initVehicle, repairData } from './lib/repo'
 import { download } from './lib/export'
+import { initSync } from './lib/sync/status'
 import { today } from './lib/format'
 import { Fuel } from './pages/Fuel'
 import { Care } from './pages/Care'
@@ -24,12 +25,16 @@ const Costs = lazy(() => import('./pages/Costs'))
 const Modifications = lazy(() => import('./pages/Modifications'))
 const Documents = lazy(() => import('./pages/Documents'))
 const GaragePage = lazy(() => import('./pages/Garage'))
+const Privacy = lazy(() => import('./pages/Privacy'))
 
 /** Öffnet erst die Datenbank. Scheitert die Umstellung, bleiben die Daten unverändert und lassen sich sichern. */
 export function App() {
   const [state, setState] = useState<'open' | 'ready' | Error>('open')
   useEffect(() => {
-    db.open().then(repairData).then(initVehicle).then(() => setState('ready'), setState)
+    db.open().then(repairData).then(initVehicle).then(() => {
+      setState('ready')
+      initSync().catch(console.error)
+    }, setState)
   }, [])
   if (state === 'ready') return <Garage />
   if (state === 'open') return <p className="p-8 text-muted">Lade Daten …</p>
@@ -58,7 +63,10 @@ function Garage() {
   if (!data) return <p className="p-8 text-muted">Lade Daten …</p>
   return (
     <DataContext.Provider value={data}>
-      {!data.settings.setupDone ? (
+      {/* Die Datenschutzerklärung ist auch ohne Einrichtung erreichbar. */}
+      {!data.settings.setupDone && window.location.hash === '#/datenschutz' ? (
+        <Suspense fallback={<p className="p-8 text-muted">Lade …</p>}><main className="mx-auto max-w-3xl p-4"><Privacy /></main></Suspense>
+      ) : !data.settings.setupDone ? (
         <Setup />
       ) : (
         <HashRouter>
@@ -78,6 +86,7 @@ function Garage() {
                 <Route path="garage" element={<GaragePage />} />
                 <Route path="einstellungen" element={<Settings />} />
                 <Route path="bericht" element={<Report />} />
+                <Route path="datenschutz" element={<Privacy />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

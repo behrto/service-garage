@@ -5,6 +5,7 @@ import { findOrphans, LARGE_FILE, type DocView } from '../../lib/calc/documents'
 import { db } from '../../lib/db'
 import { fmtSize } from '../../lib/files'
 import { deleteDocument, recoverFile } from '../../lib/repo'
+import { loadAwaiting } from '../../lib/sync/status'
 import { useData } from '../../hooks/useData'
 import { ownerOf } from '../../lib/calc/vehicles'
 
@@ -59,10 +60,13 @@ export function Storage({ views }: { views: DocView[] }) {
   const estimate = useEstimate(keys?.length ?? 0)
   // Frisch gelesen, damit Liste und Inhalte aus demselben Stand stammen.
   const orphans = useLiveQuery(() => db.transaction('r', db.attachments, db.files, async () => findOrphans(await db.attachments.toArray(), await db.files.toCollection().primaryKeys())))
+  const awaiting = useLiveQuery(loadAwaiting) ?? []
+  // Noch nicht geladene Inhalte sind nicht verloren und werden nicht zum Löschen angeboten.
+  const empty = (orphans?.withoutContent ?? []).filter((d) => ownerOf(d) === vehicle.id && !awaiting.includes(d.id))
   const total = views.reduce((sum, v) => sum + v.doc.size, 0)
   const large = views.filter((v) => v.doc.size > LARGE_FILE).length
   const row = (v: DocView) => ({ id: v.doc.id, label: `${v.title} · ${v.doc.name} · ${fmtSize(v.doc.size)}` })
-  const broken = (orphans?.withoutContent.filter((d) => ownerOf(d) === vehicle.id).length ?? 0) + (orphans?.withoutMeta.length ?? 0)
+  const broken = empty.length + (orphans?.withoutMeta.length ?? 0)
 
   return (
     <details className="card group mt-6">
@@ -75,9 +79,9 @@ export function Storage({ views }: { views: DocView[] }) {
           <p>{estimate}</p>
           <p className="mt-1 text-muted">Dokumente zusammen: {fmtSize(total)} · {large} {large === 1 ? 'große Datei' : 'große Dateien'} über 3 MB</p>
         </div>
-        <Cleanup title="Nicht verknüpfte Dokumente" hint="Diese Dateien hängen an keinem Eintrag. Gelöscht wird nur, was du auswählst." rows={views.filter((v) => !v.links.length).map(row)} />
+        <Cleanup title="Nicht verknüpfte Dokumente" hint="Diese Dateien hängen an keinem Eintrag. Gelöscht wird nur, was du auswählst." rows={views.filter((v) => !v.links.length && !awaiting.includes(v.doc.id)).map(row)} />
         <Cleanup title="Dokumente ohne Inhalt" hint="Die Angaben sind vorhanden, die Datei selbst fehlt. Ein älteres Backup enthält sie vielleicht noch."
-          rows={(orphans?.withoutContent ?? []).filter((d) => ownerOf(d) === vehicle.id).map((d) => ({ id: d.id, label: d.title || d.name }))} />
+          rows={empty.map((d) => ({ id: d.id, label: d.title || d.name }))} />
         {!!orphans?.withoutMeta.length && (
           <div>
             <h3 className="font-semibold">Inhalte ohne Angaben ({orphans.withoutMeta.length})</h3>

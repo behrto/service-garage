@@ -14,7 +14,10 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
 ## Phase 3
 
 - [x] 3.2 Mehrere Fahrzeuge
-- [ ] 3.1 Synchronisierung über den eigenen Cloud-Speicher (Anbieter noch offen)
+- [x] 3.1 Synchronisierung über den eigenen Cloud-Speicher (Google Drive und Abgleichdatei)
+  - [ ] OAuth-Client anlegen und Repository-Variable setzen ([docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md))
+  - [ ] Mit echtem Google-Konto und echten Geräten (iPhone, Safari, Android) prüfen
+  - [ ] Kontaktangaben des Betreibers in der Datenschutzerklärung ergänzen
 - [ ] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport
 - [ ] 3.4 Fahrzeugwert und Wertentwicklung
 - [ ] 3.5 Verkaufsbericht als PDF

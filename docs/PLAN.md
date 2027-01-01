@@ -53,12 +53,23 @@ Produktlink nur mit `http:` oder `https:` speichern und anzeigen (`rel="noopener
 
 ## 3.1 Synchronisierung über den eigenen Cloud-Speicher
 
-Geändert gegenüber der ersten Fassung: kein zentrales Backend. Die App soll auch von Familie und Freunden genutzt werden, deren Daten nicht beim Betreiber liegen sollen.
+Kein zentrales Backend: Die App soll auch von Familie und Freunden genutzt werden, deren Daten nicht beim Betreiber liegen sollen.
 
-- Jeder verbindet sein eigenes Konto bei einem Cloud-Speicher. Die App greift nur auf ihren eigenen Ordner zu. Anmeldung direkt beim Anbieter (OAuth mit PKCE), kein geheimer Schlüssel in der App.
-- Anbieter hinter einer kleinen Schnittstelle (`list`, `read`, `write` mit Versionsprüfung, `delete`), damit weitere folgen können.
-- Warteschlange in IndexedDB. Ein Datensatz wird nie still überschrieben: Bei Konflikten bleiben beide Fassungen erhalten und der Nutzer entscheidet.
-- **Offen:** erster Anbieter (Dropbox, Google Drive oder OneDrive). Die App muss dort einmalig registriert werden.
+**Wege:** Google Drive automatisch (Scope `drive.file`, sichtbarer Ordner „Service Garage“). iCloud und jeder andere Speicher von Hand: Abgleichdatei teilen oder sichern, auf dem anderen Gerät öffnen und zusammenführen. Beide nutzen dieselbe Logik.
+
+**Ablage ohne Schreibkonflikte:** Jedes Gerät schreibt nur seine eigene Datei `geraet-<id>.json` mit allen Datensätzen (ohne Dateiinhalte) und liest die der anderen. So kann kein Gerät die Datei eines anderen überschreiben. Dokumentinhalte liegen einmalig und unveränderlich als `dateien/<id>`. Die Abgleichdatei für iCloud enthält dasselbe plus Inhalte.
+
+**Versionen:** Je Datensatz ein Versionsvektor `{ geräteId: zähler }` in einer eigenen lokalen Tabelle, dazu der zuletzt abgeglichene Inhalt als Basis. Lokale Änderungen werden beim Abgleich durch Vergleich mit der Basis erkannt, nicht durch Eingriffe an jeder Schreibstelle.
+- Eine Fassung ist neuer: übernehmen.
+- Beide geändert, verschiedene Felder, gemeinsame Basis bekannt: feldweise zusammenführen.
+- Sonst Konflikt: Beide Fassungen bleiben gespeichert, lokal gilt bis zur Entscheidung die eigene. Löschen gegen Ändern ist ebenfalls ein Konflikt.
+- Endgültig Gelöschtes wird als Löschvermerk mit Version weitergegeben.
+
+**Schutz vor Massenlöschung:** Nach dem Einspielen eines Backups, beim ersten Verbinden und wenn ungewöhnlich viele Datensätze fehlen, wird nicht automatisch abgeglichen. Der Nutzer wählt ausdrücklich zwischen Zusammenführen, Cloud übernehmen und diesem Gerät, mit Backup-Angebot. Unveränderte Standardwerte eines neuen Geräts verlieren immer ohne Konflikt.
+
+**Gerätebezogen, nie abgeglichen:** Auswahl des Fahrzeugs, letztes Backup, Verbindungsdaten.
+
+**Anmeldung:** Google Identity Services, erst nach Klick auf „Verbinden“ geladen. Zugriffstoken nur im Arbeitsspeicher. Nach Ablauf bleibt alles lokal nutzbar, ein Hinweis bietet die erneute Anmeldung an. Client-ID über `VITE_GOOGLE_CLIENT_ID` (Repository-Variable). Ohne sie ist nur der Weg über die Datei sichtbar.
 
 ## 3.3 Offline-App und Benachrichtigungen
 

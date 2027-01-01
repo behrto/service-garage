@@ -1,5 +1,15 @@
 # Änderungen
 
+## Phase 3.1 – Synchronisierung über den eigenen Cloud-Speicher
+
+- Neuer Abschnitt „Geräte abgleichen“ in den Einstellungen. Es gibt keinen eigenen Server; die lokale Nutzung ohne Konto bleibt unverändert.
+- Google Drive: automatischer Abgleich nach Änderungen, beim Zurückkehren in die App und beim Wiederherstellen der Verbindung, solange die Anmeldung gilt (etwa eine Stunde, nach einem Neuladen erneut antippen). Nur der Scope `drive.file`. Sichtbar nur, wenn die App mit `VITE_GOOGLE_CLIENT_ID` gebaut wurde ([Einrichtung](docs/GOOGLE_DRIVE.md)).
+- Abgleichdatei für iCloud und andere Speicher: von Hand sichern oder teilen, auf dem anderen Gerät laden. Laden führt zusammen.
+- Gleichzeitige Änderungen an verschiedenen Feldern werden zusammengeführt. Sonst bleiben beide Fassungen erhalten und werden nebeneinander zur Entscheidung gezeigt, auch Löschen gegen Ändern.
+- Vor dem ersten Verbinden mit vorhandenen Daten, nach einem Backup-Import, bei ungewöhnlich vielen fehlenden Datensätzen und bevor viele Einträge entfernt werden, fragt die App, wie abgeglichen werden soll. Zwei verschiedene Autos unter derselben ID lassen sich getrennt behalten.
+- Neue Seite „Datenschutz“.
+- Datenmodell: Datenbank-Version 5 mit drei lokalen Tabellen für den Abgleich. Vorhandene Daten bleiben unberührt; die Tabellen gehören nicht ins Backup. Nach der Aktualisierung alte, noch offene Tabs neu laden.
+
 ## Phase 3.2 – Mehrere Fahrzeuge
 
 - Neue Seite „Garage“ mit Karten je Fahrzeug: Bild, Kilometerstand, Kosten dieses Jahr und gesamt, nächste Wartung und HU, offene Aufgaben. Wahlweise Gesamtkosten aller Fahrzeuge.

@@ -12,9 +12,10 @@ import { addKm } from './calc/mileage'
 import { isPlanned, safeLink, syncModTasks, taskIds } from './calc/modifications'
 import { changeProblem, mountedByChanges, sortChanges } from './calc/tires'
 import { today } from './format'
-import { adoptRecord, deleteBlocker, FIRST_VEHICLE, isActive, needsAdoption, ownerOf, parentsOf, placeholderVehicle, sortVehicles, startVehicle, type Loose } from './calc/vehicles'
+import { adoptRecord, deleteBlocker, FIRST_VEHICLE, isActive, needsAdoption, ownerOf, parentsOf, placeholderVehicle, sortVehicles, startVehicle, taskId, type Loose } from './calc/vehicles'
 import { defaultSettings, defaultTasks } from '../data/defaults'
-import { setWantedVehicle, shownVehicle } from './vehicleState'
+import { setWantedVehicle, shownVehicle, wantedVehicle } from './vehicleState'
+import { markGone, syncMarkTables } from './sync/marks'
 
 export type Draft<T> = Omit<T, keyof Base> & { id?: string }
 
@@ -189,7 +190,8 @@ export const unlinkDocument = (id: string, link: FileLink) =>
 
 /** Endgültig: Metadaten und Inhalt werden entfernt. */
 export const deleteDocument = (id: string) =>
-  db.transaction('rw', db.attachments, db.files, async () => {
+  db.transaction('rw', [db.attachments, db.files, db.syncRecords], async () => {
+    await markGone('attachments', [id])
     await db.attachments.delete(id)
     await db.files.delete(id)
   })
@@ -346,15 +348,17 @@ export async function vehicleContents(id: string) {
 
 /** Endgültig, samt aller Datensätze und Dateien dieses Fahrzeugs. Alles oder nichts. */
 export async function deleteVehicle(id: string) {
-  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files], async () => {
+  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files, db.syncRecords], async () => {
     const vehicles = await allVehicles()
     const blocked = deleteBlocker(vehicles, id)
     if (blocked) throw new Error(blocked)
     for (const table of OWNED_TABLES) {
       const keys = await db.table(table).filter((r) => ownerOf(r) === id).primaryKeys()
       if (table === 'attachments') await db.files.bulkDelete(keys as string[])
+      await markGone(table, keys as string[])
       await db.table(table).bulkDelete(keys)
     }
+    await markGone('vehicle', [id])
     await db.vehicle.delete(id)
     const settings = await db.settings.get('settings')
     const rest = vehicles.filter((v) => v.id !== id)
@@ -367,11 +371,53 @@ export async function deleteVehicle(id: string) {
 
 /** Ersetzt das Fahrzeugbild; ohne Bild wird es entfernt. */
 export async function setVehicleImage(vehicleId: string, image?: Pick<NewDocument, 'name' | 'mime' | 'size' | 'dataUrl'>) {
-  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files], async () => {
+  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files, db.syncRecords], async () => {
     await requireVehicle(vehicleId)
     const old = await db.attachments.filter((a) => a.kind === 'vehicle' && ownerOf(a) === vehicleId).primaryKeys()
+    await markGone('attachments', old as string[])
     await db.attachments.bulkDelete(old)
     await db.files.bulkDelete(old)
     if (image) await createDocument({ ...image, kind: 'vehicle', vehicleId, links: [{ table: 'vehicle', id: vehicleId }] })
   })
+}
+
+/**
+ * Gibt einem Fahrzeug samt Einträgen und Verweisen eine neue ID. Nötig, wenn zwei Geräte vor
+ * dem ersten Abgleich verschiedene Autos unter der ID des ersten Fahrzeugs geführt haben.
+ */
+export async function renameVehicle(from: string, to: string = crypto.randomUUID()) {
+  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), ...syncMarkTables()], async () => {
+    const vehicle = await db.vehicle.get(from)
+    if (!vehicle) return
+    const taskIdsNew = new Map<string, string>()
+    for (const t of await db.tasks.toArray()) {
+      if (ownerOf(t) === from && t.key && t.id === taskId(from, t.key)) taskIdsNew.set(t.id, taskId(to, t.key))
+    }
+    const moved = [`vehicle/${from}`]
+    await db.vehicle.add({ ...vehicle, id: to, updatedAt: now() })
+    await db.vehicle.delete(from)
+    for (const table of OWNED_TABLES) {
+      for (const record of (await db.table(table).toArray()) as (Base & { vehicleId?: string; links?: FileLink[]; linkIds?: string[] })[]) {
+        if (ownerOf(record) !== from) continue
+        moved.push(`${table}/${record.id}`)
+        const id = (table === 'tasks' && taskIdsNew.get(record.id)) || record.id
+        const next = { ...record, id, vehicleId: to, updatedAt: now() }
+        if (next.links) {
+          next.links = next.links.map((l) => l.table === 'vehicle' && l.id === from ? { ...l, id: to } : l.table === 'tasks' ? { ...l, id: taskIdsNew.get(l.id) ?? l.id } : l)
+          next.linkIds = linkIdsOf(next.links)
+        }
+        if (id !== record.id) await db.table(table).delete(record.id)
+        await db.table(table).put(next)
+      }
+    }
+    // Ohne gemeinsame Vorgeschichte gelten die umgezogenen Datensätze als neu, nicht als gelöscht.
+    await db.syncRecords.bulkDelete(moved)
+    await db.syncConflicts.bulkDelete(moved)
+    const settings = await db.settings.get('settings')
+    await patchSettings({
+      ...(settings?.defaultVehicleId === from ? { defaultVehicleId: to } : {}),
+      ...(settings?.activeVehicleId === from ? { activeVehicleId: to } : {}),
+    })
+  })
+  if (wantedVehicle() === from) setWantedVehicle(to)
 }
