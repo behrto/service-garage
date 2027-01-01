@@ -1,5 +1,14 @@
 # Änderungen
 
+## Phase 2.5 – Umbauten und Zubehör
+
+- Neue Seite „Umbauten & Zubehör“ mit Kategorien, Status, Suche, Filtern, Sortierung, Umbauhistorie und Kennzahlen.
+- Detailansicht mit getrenntem Kaufpreis, Einbaukosten und weiteren Kosten, Angaben zur Zulassung (ohne rechtliche Bewertung), Fotos mit Vorher/Nachher-Vergleich und Dokumenten.
+- Geplante und bestellte Teile zählen nur als geplante Investition. Verkaufserlöse und Erstattungen werden abgezogen. Verknüpfte Ausgaben oder Wartungen ersetzen Kaufpreis und Einbaukosten, damit nichts doppelt zählt.
+- Automatische Aufgaben für Eintragung, Garantie, Einbau und Nachkontrolle. Bearbeitete Aufgaben bleiben unverändert, gelöschte kommen nicht wieder.
+- Optionale Dashboard-Kachel, Anzeige in „Letzte Aktivitäten“, eigene Tabelle in CSV, Excel und Druckansicht, neue Kostenkategorie „Umbauten“.
+- Datenmodell: Datenbank-Version 2 mit neuer Tabelle, bestehende Daten bleiben unverändert. Alte Backups lassen sich weiter einlesen. Neue Backups mit Umbauten sollten nicht in ältere App-Stände eingespielt werden.
+
 ## Phase 2.4 – Laufleistung je Radsatz
 
 - Laufleistung aus allen Montagezeiträumen, mit Demontage ohne Folgesatz, Vorlaufleistung und Abgang (verkauft oder entsorgt).

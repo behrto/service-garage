@@ -1,11 +1,14 @@
-import { WHEEL_LABEL, WHEELS, ZONES } from '../lib/calc/tires'
 /** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
-import { FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
+import { fmtDate, fmtEur } from '../lib/format'
+import { WHEEL_LABEL, WHEELS, ZONES } from '../lib/calc/tires'
+import { FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, type Modification, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
 
 export interface Field<T = object> {
   key: keyof T & string
   label: string
-  type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'checkbox'
+  type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'checkbox' | 'multiselect'
+  /** Überschrift, unter der das Feld im Formular steht. */
+  section?: string
   options?: readonly (string | { value: string; label: string })[]
   suggestions?: readonly string[]
   required?: boolean
@@ -180,4 +183,55 @@ export const vehicleFields: Field<Vehicle>[] = [
   { key: 'annualKm', label: 'Geschätzte Jahresfahrleistung (km)', type: 'number' },
   { key: 'consumption', label: 'Ø Verbrauch (l/100 km)', type: 'number' },
   { key: 'drivingProfile', label: 'Fahrprofil', type: 'textarea' },
+]
+
+/** Ausgaben und Wartungen, die sich mit einem Umbau verknüpfen lassen (ohne Zahlungspläne). */
+export const linkOptions = (maintenance: MaintenanceEntry[], expenses: Expense[]) => [
+  ...maintenance.map((e) => ({ value: e.id, date: e.date, label: `Wartung: ${e.title} · ${fmtDate(e.date)} · ${fmtEur(e.cost)}` })),
+  ...expenses.filter((e) => !e.interval).map((e) => ({ value: e.id, date: e.date, label: `Ausgabe: ${e.notes || e.category} · ${fmtDate(e.date)} · ${fmtEur(e.amount)}` })),
+].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+
+const section = (name: string, fields: Field<Modification>[]) => fields.map((f) => ({ ...f, section: name }))
+
+export const modificationFields = (links: { value: string; label: string }[]): Field<Modification>[] => [
+  ...section('Umbau', [
+    { key: 'title', label: 'Bezeichnung', required: true },
+    { key: 'category', label: 'Kategorie', type: 'select', options: MOD_CATEGORIES, required: true },
+    { key: 'status', label: 'Status', type: 'select', options: MOD_STATUS, required: true },
+    { key: 'maker', label: 'Hersteller' },
+    { key: 'model', label: 'Modell' },
+    { key: 'partNumber', label: 'Teilenummer' },
+  ]),
+  ...section('Kauf und Einbau', [
+    { key: 'purchaseDate', label: 'Kaufdatum', type: 'date' },
+    { key: 'vendor', label: 'Händler' },
+    { key: 'link', label: 'Produktlink', placeholder: 'https://…' },
+    { key: 'plannedDate', label: 'Geplanter Einbau', type: 'date' },
+    { key: 'installDate', label: 'Einbaudatum', type: 'date' },
+    { key: 'km', label: 'Kilometerstand beim Einbau', type: 'number' },
+    { key: 'place', label: 'Einbauort am Fahrzeug' },
+    { key: 'workshop', label: 'Werkstatt' },
+    { key: 'warrantyEnd', label: 'Garantie bis', type: 'date' },
+    { key: 'checkDate', label: 'Nachkontrolle am', type: 'date' },
+  ]),
+  ...section('Kosten', [
+    { key: 'price', label: 'Kaufpreis (€)', type: 'number' },
+    { key: 'installCost', label: 'Einbaukosten (€)', type: 'number' },
+    { key: 'otherCost', label: 'Weitere Kosten (€)', type: 'number' },
+    { key: 'soldDate', label: 'Verkauft am', type: 'date', show: (v) => v.status === 'Verkauft' },
+    { key: 'soldPrice', label: 'Verkaufserlös (€)', type: 'number', show: (v) => v.status === 'Verkauft' },
+    { key: 'refundDate', label: 'Erstattet am', type: 'date', show: (v) => v.status === 'Retourniert' },
+    { key: 'refund', label: 'Erstattung (€)', type: 'number', required: true, show: (v) => v.status === 'Retourniert' },
+    { key: 'linkedIds', label: 'Verknüpfte Ausgaben oder Wartungen (deren Beträge ersetzen Kaufpreis und Einbaukosten)', type: 'multiselect', options: links, placeholder: 'Noch keine Ausgaben oder Wartungen erfasst.' },
+  ]),
+  ...section('Zulassung (ohne Angabe: Unbekannt)', [
+    ...APPROVALS.flatMap(([key, label]): Field<Modification>[] => [
+      { key, label, type: 'select', options: ANSWERS },
+      ...(key === 'registered' ? [{ key: 'registeredDate', label: 'Eingetragen am', type: 'date', show: (v) => v.registered === 'Ja' } as Field<Modification>] : []),
+    ]),
+  ]),
+  ...section('Sonstiges', [
+    { key: 'notes', label: 'Notizen', type: 'textarea' },
+    { key: 'noAutoTasks', label: 'Keine automatischen Aufgaben für diesen Umbau', type: 'checkbox' },
+  ]),
 ]

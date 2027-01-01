@@ -10,7 +10,7 @@ export type MaintenanceCategory = (typeof MAINTENANCE_CATEGORIES)[number]
 
 export const FIXED_CATEGORIES = ['Versicherung', 'Kfz-Steuer'] as const
 export const INTERVALS = ['monatlich', 'vierteljährlich', 'halbjährlich', 'jährlich'] as const
-export const COST_CATEGORIES = [...FIXED_CATEGORIES, 'Kraftstoff', 'Ölwechsel', 'Inspektionen', 'Reifen', 'Bremsen', 'Reparaturen', 'Fahrzeugpflege', 'Zubehör', 'Sonstiges'] as const
+export const COST_CATEGORIES = [...FIXED_CATEGORIES, 'Kraftstoff', 'Ölwechsel', 'Inspektionen', 'Reifen', 'Bremsen', 'Reparaturen', 'Fahrzeugpflege', 'Zubehör', 'Umbauten', 'Sonstiges'] as const
 export type CostCategory = (typeof COST_CATEGORIES)[number]
 
 export interface Vehicle extends Base {
@@ -61,6 +61,9 @@ export interface Attachment extends Base {
   mime: string
   size: number
   dataUrl: string
+  /** Fotos für die Galerie; ohne Angabe ist der Anhang ein Dokument. */
+  kind?: 'photo'
+  stage?: PhotoStage
 }
 
 export type Priority = 'hoch' | 'mittel' | 'niedrig'
@@ -81,6 +84,13 @@ export interface RecurringTask extends Base {
   notes?: string
   /** Letzte Durchführung wird aus den Ölwechseln der Wartungshistorie übernommen. */
   linkOil?: boolean
+  /** Herkunft einer automatisch angelegten Aufgabe (ID des Umbaus). */
+  sourceId?: string
+  /** Zuletzt automatisch gesetzter Stand. Weicht die Aufgabe ab, gilt sie als bearbeitet. */
+  autoTitle?: string
+  autoDate?: string
+  /** Vom System entfernt, weil der Anlass entfallen ist; darf wieder erscheinen. */
+  autoRemoved?: boolean
 }
 
 export interface WheelSet extends Base {
@@ -178,6 +188,61 @@ export interface Expense extends Base {
   fill?: 'Voll' | 'Teil'
   station?: string
   fuelType?: string
+  notes?: string
+}
+
+export const PHOTO_STAGES = ['Vorher', 'Nachher'] as const
+export type PhotoStage = (typeof PHOTO_STAGES)[number]
+
+export const MOD_CATEGORIES = ['Optik', 'Innenraum', 'Exterieur', 'Felgen', 'Fahrwerk', 'Motor', 'Leistungssteigerung', 'Abgasanlage', 'Bremsen', 'Elektronik', 'Codierungen', 'Beleuchtung', 'Fahrzeugschutz', 'Komfort', 'Zubehör', 'Sonstiges'] as const
+export type ModCategory = (typeof MOD_CATEGORIES)[number]
+export const MOD_STATUS = ['Geplant', 'Bestellt', 'Gekauft', 'Verbaut', 'Ausgebaut', 'Verkauft', 'Retourniert'] as const
+export type ModStatus = (typeof MOD_STATUS)[number]
+export const ANSWERS = ['Ja', 'Nein', 'Unbekannt'] as const
+export type Answer = (typeof ANSWERS)[number]
+
+/** Angaben zur Zulassung. Ohne Angabe gilt „Unbekannt“; die App bewertet nichts. */
+export const APPROVALS = [
+  ['regRequired', 'Eintragung erforderlich'],
+  ['registered', 'Eintragung erfolgt'],
+  ['abe', 'ABE'],
+  ['ece', 'ECE-Genehmigung'],
+  ['partsReport', 'Teilegutachten'],
+  ['singleApproval', 'Einzelabnahme erforderlich'],
+  ['testReport', 'Prüfbericht'],
+  ['originalParts', 'Originalteile vorhanden'],
+  ['reversible', 'Rückrüstung möglich'],
+] as const
+export type ApprovalKey = (typeof APPROVALS)[number][0]
+
+export interface Modification extends Base, Partial<Record<ApprovalKey, Answer>> {
+  title: string
+  category: ModCategory
+  status: ModStatus
+  maker?: string
+  model?: string
+  partNumber?: string
+  plannedDate?: string
+  purchaseDate?: string
+  installDate?: string
+  km?: number
+  price?: number
+  installCost?: number
+  otherCost?: number
+  vendor?: string
+  link?: string
+  place?: string
+  workshop?: string
+  warrantyEnd?: string
+  checkDate?: string
+  registeredDate?: string
+  soldDate?: string
+  soldPrice?: number
+  refundDate?: string
+  refund?: number
+  /** Vorhandene Ausgaben oder Wartungen, deren Kosten statt der eigenen zählen. */
+  linkedIds: string[]
+  noAutoTasks?: boolean
   notes?: string
 }
 

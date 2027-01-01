@@ -43,7 +43,7 @@ export default function Costs() {
   const measured = fuelStats(expenses).consumption
   return (
     <>
-      <PageHeader title="Kosten & Auswertungen" subtitle="Berechnet aus Wartung, Reifen, Bremsen, Pflege und Ausgaben" />
+      <PageHeader title="Kosten & Auswertungen" subtitle="Berechnet aus Wartung, Reifen, Bremsen, Pflege, Umbauten und Ausgaben" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Gesamtkosten" value={fmtEur(c.total)} />
         <Stat label="Dieses Jahr" value={fmtEur(c.thisYear)} />
@@ -55,6 +55,7 @@ export default function Costs() {
         <Stat label="Kraftstoff" value={fmtEur(c.fuel)} hint={measured !== undefined ? `Tankbuch · Ø ${fmtNum(measured)} l/100 km` : vehicle.consumption ? `Ø ${fmtNum(vehicle.consumption)} l/100 km` : undefined} />
       </div>
       {c.missing > 0 && <p className="mb-3 text-sm text-muted">{c.missing} Wartungseintrag/-einträge ohne Kostenangabe – die Summen sind entsprechend unvollständig.</p>}
+      {c.missingMods > 0 && <p className="mb-3 text-sm text-muted">{c.missingMods} Umbau(ten) mit fehlenden Beträgen – die Summen sind entsprechend unvollständig.</p>}
       {c.undated > 0 && <p className="mb-3 text-sm text-muted">{c.undated} Kostenposten ohne Datum zählen zur Gesamtsumme, erscheinen aber nicht im Zeitverlauf.</p>}
 
       {c.items.length === 0 ? (

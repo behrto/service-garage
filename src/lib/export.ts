@@ -1,7 +1,8 @@
 import type { Field } from '../features/fields'
-import { fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields } from '../features/fields'
+import { fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
 import { createBackup } from './backup'
+import { modCosts } from './calc/modifications'
 import { setMileage, wheelIntervals, wheelStatus } from './calc/tires'
 import { patchSettings } from './repo'
 import { today } from './format'
@@ -19,6 +20,7 @@ export function sheets(d: Data): Sheet[] {
     const m = setMileage(w, intervals)
     return { ...w, status: wheelStatus(w), mileage: m.km, mileageNote: m.complete ? 'vollständig' : 'Kilometerstände fehlen' }
   })
+  const mods = d.modifications.map((m) => ({ ...m, total: modCosts(m, d).total }))
   return [
     s('Fahrzeugdaten', vehicleFields, [d.vehicle]),
     s('Wartung', maintenanceFields, d.maintenance),
@@ -30,12 +32,14 @@ export function sheets(d: Data): Sheet[] {
     s('Fahrzeugpflege', careFields, d.care),
     s('Fixkosten', fixedFields, d.expenses.filter(e => e.interval)),
     s('Ausgaben', expenseFields, d.expenses.filter(e => !e.interval)),
+    s<(typeof mods)[number]>('Umbauten', [...modificationFields(linkOptions(d.maintenance, d.expenses)), { key: 'total', label: 'Gesamtkosten (€)', type: 'number' }], mods),
   ]
 }
 
 export function cell(row: object, f: Field): string | number {
   const v = (row as Record<string, unknown>)[f.key]
   if (v === undefined) return ''
+  if (Array.isArray(v)) return v.flatMap((id) => f.options?.flatMap((o) => (typeof o !== 'string' && o.value === id ? [o.label] : [])) ?? []).join(', ')
   if (f.type === 'checkbox') return v ? 'ja' : 'nein'
   const option = f.options?.find((o) => typeof o !== 'string' && o.value === v)
   if (option && typeof option !== 'string') return option.label

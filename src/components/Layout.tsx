@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { CarFront, Fuel, CircleDot, Gauge, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet } from 'lucide-react'
+import { CarFront, Fuel, CircleDot, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/reifen', label: 'Reifen & Bremsen', short: 'Reifen', icon: CircleDot },
   { to: '/tankbuch', label: 'Tankbuch', short: 'Tanken', icon: Fuel },
   { to: '/pflege', label: 'Fahrzeugpflege', short: 'Pflege', icon: Sparkles },
+  { to: '/umbauten', label: 'Umbauten & Zubehör', short: 'Umbauten', icon: Hammer },
   { to: '/kosten', label: 'Kosten & Auswertungen', short: 'Kosten', icon: Wallet },
   { to: '/fahrzeug', label: 'Fahrzeugdaten', short: 'Fahrzeug', icon: CarFront },
   { to: '/einstellungen', label: 'Einstellungen & Export', short: 'Einstellungen', icon: Settings },

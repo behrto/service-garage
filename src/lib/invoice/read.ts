@@ -27,22 +27,34 @@ const toBlob = (canvas: HTMLCanvasElement) =>
 
 /** Macht aus einem Foto eine Seite wie vom Scanner: verkleinert und ohne Schatten. */
 async function toScan(file: File): Promise<HTMLCanvasElement> {
+  const canvas = await toCanvas(file, MAX_SIDE)
+  const context = canvas.getContext('2d')!
+  const image = context.getImageData(0, 0, canvas.width, canvas.height)
+  flattenShadows(image.data, canvas.width, canvas.height)
+  context.putImageData(image, 0, 0)
+  return canvas
+}
+
+/** Verkleinertes JPEG für die Galerie. */
+export async function photoToJpeg(file: File, maxSide = 1600) {
+  const blob = await toBlob(await toCanvas(file, maxSide))
+  return { name: `${file.name.replace(/\.[^.]+$/, '') || 'Foto'}.jpg`, mime: 'image/jpeg', size: blob.size, dataUrl: await readDataUrl(blob) }
+}
+
+async function toCanvas(file: File, maxSide: number): Promise<HTMLCanvasElement> {
   // Safari liest HEIC selbst. Nur sonst wird die (langsame) Umwandlung gebraucht.
   const bitmap = await createImageBitmap(file).catch(async (err) => {
     if (!/\.hei[cf]$/i.test(file.name) && !/hei[cf]/i.test(file.type)) throw err
     const { heicTo } = await import('heic-to')
     return heicTo({ blob: file, type: 'bitmap' })
   })
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
   const context = canvas.getContext('2d')!
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  const image = context.getImageData(0, 0, canvas.width, canvas.height)
-  flattenShadows(image.data, canvas.width, canvas.height)
-  context.putImageData(image, 0, 0)
   return canvas
 }
 

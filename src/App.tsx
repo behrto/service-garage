@@ -16,6 +16,7 @@ import { VehiclePage } from './pages/VehiclePage'
 
 // Die Diagrammbibliothek wird erst bei Bedarf geladen.
 const Costs = lazy(() => import('./pages/Costs'))
+const Modifications = lazy(() => import('./pages/Modifications'))
 
 export function App() {
   const data = useLoadData()
@@ -40,6 +41,7 @@ export function App() {
                 <Route path="reifen" element={<TiresBrakes />} />
                 <Route path="tankbuch" element={<Fuel />} />
                 <Route path="pflege" element={<Care />} />
+                <Route path="umbauten" element={<Modifications />} />
                 <Route path="kosten" element={<Costs />} />
                 <Route path="fahrzeug" element={<VehiclePage />} />
                 <Route path="einstellungen" element={<Settings />} />
