@@ -1,3 +1,4 @@
+import { schedule } from './fixed'
 import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type TireChange } from '../../types'
 
 export interface CostItem {
@@ -20,7 +21,7 @@ export interface CostSources {
   expenses: Expense[]
 }
 
-export function collectCosts(s: CostSources): CostItem[] {
+export function collectCosts(s: CostSources, asOf: string): CostItem[] {
   const items: CostItem[] = []
   const add = (amount: number | undefined, date: string | undefined, category: CostCategory, label: string) => {
     if (amount !== undefined) items.push({ amount, date, category, label })
@@ -29,7 +30,10 @@ export function collectCosts(s: CostSources): CostItem[] {
   s.tireChanges.forEach((e) => add(e.cost, e.date, 'Reifen', 'Reifenwechsel'))
   s.brakes.forEach((e) => add(e.cost, e.date, 'Bremsen', `${e.part} ${e.axle}`))
   s.care.forEach((e) => add(e.cost, e.date, 'Fahrzeugpflege', e.type))
-  s.expenses.forEach((e) => add(e.amount, e.date, e.category, e.notes || e.category))
+  for (const e of s.expenses) {
+    const dates = e.interval ? schedule(e, asOf).dates : [e.date]
+    for (const date of dates) add(e.amount, date, e.category, e.notes || e.category)
+  }
   return items
 }
 

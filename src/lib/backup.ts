@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { db, TABLE_NAMES, type TableName } from './db'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
-import { COST_CATEGORIES, MAINTENANCE_CATEGORIES } from '../types'
+import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES } from '../types'
 
 const base = { id: z.string().min(1), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().optional() }
 const rec = <T extends z.ZodRawShape>(shape: T) => z.array(z.looseObject({ ...base, ...shape })).default([])
@@ -24,7 +24,12 @@ const schema = z.object({
     measurements: rec({ date, wheelSetId: str }),
     brakes: rec({ date, axle: z.enum(['vorne', 'hinten']), part: z.enum(['Beläge', 'Scheiben']), action: z.enum(['Kontrolle', 'Wechsel']), cost: opt(n) }),
     care: rec({ type: str, date, cost: opt(n) }),
-    expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str) }),
+    expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str),
+      interval: opt(z.enum(INTERVALS)), endDate: opt(z.iso.date()),
+    }).refine(rows => rows.every(e => !e.interval || (
+      FIXED_CATEGORIES.some(c => c === e.category) && e.amount > 0 && z.iso.date().safeParse(e.date).success &&
+      (!e.endDate || e.endDate >= e.date)
+    )), 'Ungültiger Fixkostenplan'),
     settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str) }),
   }),
 })

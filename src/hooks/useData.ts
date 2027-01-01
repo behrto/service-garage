@@ -53,5 +53,7 @@ export function useCosts() {
   const { currentKm, handoverKm } = data.vehicle
   const drivenKm = currentKm === undefined ? undefined : currentKm - (handoverKm ?? 0)
   const missing = data.maintenance.filter((e) => e.cost === undefined).length
-  return { missing, items: collectCosts(data), ...summarize(collectCosts(data), today(), drivenKm), drivenKm }
+  const asOf = today()
+  const items = collectCosts(data, asOf)
+  return { missing, items, ...summarize(items, asOf, drivenKm), drivenKm }
 }

@@ -19,6 +19,10 @@ function logKm(old: Vehicle | undefined, km: number | undefined, date = today())
 }
 
 export async function save<K extends TableName>(table: K, draft: Draft<Tables[K]>): Promise<string> {
+  if (table === 'expenses') {
+    const { date, endDate, interval } = draft as Partial<Tables['expenses']>
+    if (interval && date && endDate && endDate < date) throw new Error('Das Enddatum liegt vor der ersten Fälligkeit.')
+  }
   const id = draft.id ?? crypto.randomUUID()
   await db.transaction('rw', db.table(table), db.vehicle, async () => {
     const old = (await db.table(table).get(id)) as Base | undefined

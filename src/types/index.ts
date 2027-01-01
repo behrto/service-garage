@@ -8,7 +8,9 @@ export interface Base {
 export const MAINTENANCE_CATEGORIES = ['Ölwechsel', 'Inspektion', 'Reparatur', 'Reifen', 'Bremsen', 'Zubehör', 'Sonstiges'] as const
 export type MaintenanceCategory = (typeof MAINTENANCE_CATEGORIES)[number]
 
-export const COST_CATEGORIES = ['Kraftstoff', 'Ölwechsel', 'Inspektionen', 'Reifen', 'Bremsen', 'Reparaturen', 'Fahrzeugpflege', 'Zubehör', 'Sonstiges'] as const
+export const FIXED_CATEGORIES = ['Versicherung', 'Kfz-Steuer'] as const
+export const INTERVALS = ['monatlich', 'vierteljährlich', 'halbjährlich', 'jährlich'] as const
+export const COST_CATEGORIES = [...FIXED_CATEGORIES, 'Kraftstoff', 'Ölwechsel', 'Inspektionen', 'Reifen', 'Bremsen', 'Reparaturen', 'Fahrzeugpflege', 'Zubehör', 'Sonstiges'] as const
 export type CostCategory = (typeof COST_CATEGORIES)[number]
 
 export interface Vehicle extends Base {
@@ -150,6 +152,8 @@ export interface Expense extends Base {
   date: string
   amount: number
   km?: number
+  interval?: typeof INTERVALS[number]
+  endDate?: string
   liters?: number
   fill?: 'Voll' | 'Teil'
   station?: string
