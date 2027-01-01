@@ -9,7 +9,6 @@ import { Modal } from './ui'
 
 const stageOf = (value: string) => (value || undefined) as PhotoStage | undefined
 
-/** Fotos eines Eintrags, wahlweise als Vorher oder Nachher markiert. */
 /** Jedes Bild wird einzeln geladen. */
 function Photo({ id, alt, className }: { id: string; alt: string; className: string }) {
   const file = useLiveQuery(async () => (await db.files.get(id)) ?? null, [id])
@@ -17,6 +16,7 @@ function Photo({ id, alt, className }: { id: string; alt: string; className: str
   return file ? <img src={file.dataUrl} alt={alt} className={className} /> : <span className={`block bg-raised ${className}`} />
 }
 
+/** Fotos eines Eintrags, wahlweise als Vorher oder Nachher markiert. */
 export function Gallery({ entryId }: { entryId: string }) {
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState<PhotoStage>()
