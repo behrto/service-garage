@@ -3,7 +3,8 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { fuelStats } from '../lib/calc/fuel'
 import { Crud } from '../components/Crud'
 import { Details, Empty, PageHeader, Stat } from '../components/ui'
-import { expenseFields } from '../features/fields'
+import { schedule } from '../lib/calc/fixed'
+import { fixedFields, expenseFields } from '../features/fields'
 import { useCosts, useData } from '../hooks/useData'
 import { fmtDate, fmtEur, fmtKm, fmtNum, today } from '../lib/format'
 
@@ -37,6 +38,8 @@ const bars = (data: object[]) => (
 export default function Costs() {
   const { expenses, vehicle } = useData()
   const c = useCosts()
+  const asOf = today()
+  const plans = expenses.filter(e => e.interval).sort((a, b) => b.date.localeCompare(a.date))
   const measured = fuelStats(expenses).consumption
   return (
     <>
@@ -67,7 +70,7 @@ export default function Costs() {
               <Line type="monotone" dataKey="total" name="Summe" stroke="var(--accent)" strokeWidth={2.5} dot={c.months.length < 2} animationDuration={1100} animationEasing="cubic-bezier(0.85,0,0.15,1)" />
             </LineChart>
           </Chart>
-          <Chart title="Nach Kategorie">
+          <Chart title="Nach Kategorie" height={Math.max(240, c.byCategory.length * 36)}>
             <BarChart data={c.byCategory} layout="vertical">
               <XAxis type="number" {...axis} />
               <YAxis type="category" dataKey="label" width={110} {...axis} />
@@ -80,10 +83,34 @@ export default function Costs() {
         </div>
       )}
 
-      <h2 className="mb-2 text-lg font-semibold">Tanken & sonstige Ausgaben</h2>
+      <section className="my-6">
+        <h2 className="mb-2 text-lg font-semibold">Versicherung & Kfz-Steuer</h2>
+        <p className="mb-3 text-sm text-muted">Jede Rate zählt ab Fälligkeit automatisch zu den Kosten. Bitte nicht zusätzlich als einzelne Ausgabe erfassen. Bei Beitragsänderungen den bisherigen Plan beenden und einen neuen anlegen.</p>
+        <Crud
+          table="expenses"
+          items={plans}
+          fields={fixedFields}
+          noun="Zahlungsplan"
+          template={() => ({ category: 'Versicherung' as const, date: asOf, interval: 'jährlich' as const })}
+          title={e => `${e.category} · ${fmtEur(e.amount)} ${e.interval}`}
+          empty="Noch keine Zahlungspläne erfasst."
+          render={e => {
+            const plan = schedule(e, asOf)
+            return <>
+              <p className="text-sm text-accent-text">{plan.next ? `Nächste Fälligkeit am ${fmtDate(plan.next)}` : 'Keine weiteren Zahlungen'}</p>
+              <Details items={[
+                ['Ab', fmtDate(e.date)], ['Bis', e.endDate ? fmtDate(e.endDate) : 'unbefristet'],
+                ['Umgerechnet pro Monat', fmtEur(plan.monthly)], ['Umgerechnet pro Jahr', fmtEur(plan.annual)],
+                ['Bisher fällig', fmtEur(plan.dates.length * e.amount)], ['Notizen', e.notes ?? '–'],
+              ]} />
+            </>
+          }}
+        />
+      </section>
+      <h2 className="mb-2 text-lg font-semibold">Tanken & einmalige Ausgaben</h2>
       <Crud
         table="expenses"
-        items={[...expenses].sort((a, b) => b.date.localeCompare(a.date))}
+        items={expenses.filter(e => !e.interval).sort((a, b) => b.date.localeCompare(a.date))}
         fields={expenseFields}
         noun="Ausgabe"
         template={() => ({ date: today(), km: vehicle.currentKm, category: 'Kraftstoff' as const })}

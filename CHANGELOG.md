@@ -1,5 +1,11 @@
 # Änderungen
 
+## Phase 2.2 – Versicherung und Kfz-Steuer
+
+- Zahlungspläne mit Startdatum, Rhythmus und optionalem Enddatum ergänzt.
+- Fällige Raten in Gesamtkosten, Zeitverlauf, Kategorien und Kosten pro Kilometer berücksichtigt.
+- Separate Fixkosten-Tabelle für CSV und Excel ergänzt.
+
 ## Phase 2.1 – Tankbuch
 
 - Kraftstoffausgaben um Tankfüllung, Kraftstoffart und Tankstelle erweitert.

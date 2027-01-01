@@ -1,5 +1,5 @@
 /** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
-import { COST_CATEGORIES, MAINTENANCE_CATEGORIES, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
+import { FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
 
 export interface Field<T = object> {
   key: keyof T & string
@@ -119,6 +119,15 @@ export const careFields: Field<CareEntry>[] = [
 ]
 
 const isFuel = (v: Record<string, unknown>) => v.category === 'Kraftstoff'
+
+export const fixedFields: Field<Expense>[] = [
+  { key: 'category', label: 'Kategorie', type: 'select', options: FIXED_CATEGORIES, required: true },
+  { key: 'amount', label: 'Betrag je Zahlung (€)', type: 'number', required: true, min: 0.01 },
+  { key: 'interval', label: 'Zahlungsweise', type: 'select', options: INTERVALS, required: true },
+  { key: 'date', label: 'Erste Fälligkeit', type: 'date', required: true },
+  { key: 'endDate', label: 'Enddatum (einschließlich)', type: 'date' },
+  { key: 'notes', label: 'Anbieter oder Notizen', type: 'textarea' },
+]
 
 export const expenseFields: Field<Expense>[] = [
   { key: 'category', label: 'Kategorie', type: 'select', options: COST_CATEGORIES, required: true },

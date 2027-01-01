@@ -1,5 +1,5 @@
 import type { Field } from '../features/fields'
-import { brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields } from '../features/fields'
+import { fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
 import { createBackup } from './backup'
 import { patchSettings } from './repo'
@@ -22,7 +22,8 @@ export function sheets(d: Data): Sheet[] {
     s('Reifenmessungen', measurementFields(d.wheelSets), d.measurements),
     s('Bremsen', brakeFields, d.brakes),
     s('Fahrzeugpflege', careFields, d.care),
-    s('Ausgaben', expenseFields, d.expenses),
+    s('Fixkosten', fixedFields, d.expenses.filter(e => e.interval)),
+    s('Ausgaben', expenseFields, d.expenses.filter(e => !e.interval)),
   ]
 }
 

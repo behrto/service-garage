@@ -47,7 +47,11 @@ Unter **Tankbuch** (mobil unter **Mehr**) Datum, Kilometerstand, Liter, Betrag u
 
 Das Tankbuch zeigt dieselben Kraftstoffausgaben wie die Kostenübersicht. Alte Einträge bei Bedarf ergänzen. JSON-Backups und das Tabellenblatt **Ausgaben** enthalten die neuen Angaben.
 
-Noch geplant sind Versicherung und Steuer, HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
+Unter **Kosten & Auswertungen → Versicherung & Kfz-Steuer** einen Zahlungsplan mit dem Betrag je Rate und dem ersten Fälligkeitstag anlegen. Die App rechnet monatlich, vierteljährlich, halbjährlich oder jährlich. Ab Fälligkeit zählt die Rate in der Kostenübersicht und im Dashboard. Eine tatsächliche Abbuchung wird dabei nicht geprüft. Keine zusätzlichen Einzelbuchungen für dieselben Raten anlegen.
+
+Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate setzen. Das Enddatum selbst zählt mit. Bearbeiten oder Löschen betrifft die gesamte Reihe einschließlich vergangener Raten. JSON sichert die Pläne. CSV und Excel führen sie unter **Fixkosten** separat von den Einzelausgaben auf.
+
+Noch geplant sind HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
 
 ## Phase 3 – Erweiterungen (geplant)
 
