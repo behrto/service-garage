@@ -1,3 +1,5 @@
+import { HuReminder } from '../components/HuReminder'
+import { HU_ID } from '../lib/calc/hu'
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { RecordActions, confirmRemove } from '../components/Crud'
@@ -13,7 +15,8 @@ import { dueKmText, dueText, intervalText } from './taskText'
 export function Tasks() {
   const { vehicle, tasks } = useData()
   const completed = tasks.filter(t => t.once && t.lastDate)
-  const states = useTaskStates()
+  const allStates = useTaskStates()
+  const states = allStates.filter(s => s.task.id !== HU_ID)
   const [editing, setEditing] = useState<Partial<RecurringTask> | null>(null)
   const [done, setDone] = useState<RecurringTask | null>(null)
   const close = () => { setEditing(null); setDone(null) }
@@ -22,7 +25,8 @@ export function Tasks() {
       <PageHeader title="Aufgaben" subtitle="Einmalig oder wiederkehrend · Der frühere Termin zählt">
         <button className="btn btn-primary" onClick={() => setEditing({ priority: 'mittel' })}><Plus size={16} /> Aufgabe anlegen</button>
       </PageHeader>
-      {!states.length && <Empty>Keine Aufgaben vorhanden.</Empty>}
+      <HuReminder states={allStates} />
+      {!allStates.length && <Empty>Keine Aufgaben vorhanden.</Empty>}
       <ul className="grid gap-3 xl:grid-cols-2">
         {states.map((s) => (
           <li key={s.task.id} className="card">

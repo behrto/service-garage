@@ -31,7 +31,10 @@ export function dueText(s: TaskState) {
   const parts: string[] = []
   if (s.kmLeft !== undefined) parts.push(kmLeftText(s))
   else if (s.dueKm !== undefined) parts.push(`bei ${dueKmText(s)}`)
-  if (s.daysLeft !== undefined) parts.push(s.daysLeft >= 0 ? `in ${s.daysLeft} Tagen (${fmtDate(s.dueDate)})` : `seit ${-s.daysLeft} Tagen fällig`)
+  if (s.daysLeft === 0) parts.push('heute fällig')
+  else if (s.daysLeft === 1) parts.push('morgen fällig')
+  else if (s.daysLeft === -1) parts.push('seit gestern überfällig')
+  else if (s.daysLeft !== undefined) parts.push(s.daysLeft >= 0 ? `in ${s.daysLeft} Tagen (${fmtDate(s.dueDate)})` : `seit ${-s.daysLeft} Tagen fällig`)
   if (s.forecast && (!s.dueDate || s.forecast < s.dueDate)) parts.push(`voraussichtlich ${fmtDate(s.forecast)}`)
   return parts.join(' · ')
 }

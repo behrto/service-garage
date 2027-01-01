@@ -1,3 +1,5 @@
+import { HU_ID } from '../lib/calc/hu'
+import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
 import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
@@ -68,8 +70,8 @@ export function Dashboard() {
     ...data.tasks.map((t) => ({ date: t.lastDate, km: t.lastKm })),
   ])
 
-  const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0
-  const auto = useSyncExternalStore(subscribe, snapshot)
+  const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0 || data.tasks.some(t => t.id === HU_ID)
+  const auto = useSyncExternalStore(subscribe, snapshot, snapshot)
   const backupDue = !auto.active && hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
 
   return (
@@ -103,6 +105,7 @@ export function Dashboard() {
         </div>
       </section>
 
+      <HuReminder states={states} />
       <section className="card mb-4 min-w-0">
         <h2 className="mb-1 font-semibold">Laufleistung im Zeitverlauf</h2>
         {kmPoints.length < 2 ? (
