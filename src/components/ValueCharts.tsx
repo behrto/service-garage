@@ -26,7 +26,7 @@ const day = (t: number) => new Date(t).toISOString().slice(0, 10)
 const timeAxis = (dates: string[]) => {
   const short = Date.parse(dates.at(-1)!) - Date.parse(dates[0]) < 120 * 864e5
   return {
-    ...axis, dataKey: 't', type: 'number' as const, domain: ['dataMin', 'dataMax'] as [string, string], minTickGap: 24, padding: inset,
+    ...axis, dataKey: 't', type: 'number' as const, domain: ['dataMin', 'dataMax'] as [string, string], minTickGap: 24, tickMargin: 8, padding: inset,
     tickFormatter: (t: number) => new Date(t).toLocaleDateString('de-DE', { ...(short ? { day: '2-digit' } : {}), month: '2-digit', year: '2-digit', timeZone: 'UTC' }),
   }
 }
@@ -107,7 +107,7 @@ export default function ValueCharts({ analysis, plans }: { analysis: ValueAnalys
         <Chart title="Wertverlust nach Laufleistung" hint={`In Euro, nach Kilometerstand${gainHint}`}>
           <LineChart data={byKm} margin={{ top: 8, right: 24 }}>
             <CartesianGrid stroke="#2a2e37" vertical={false} />
-            <XAxis dataKey="km" padding={inset} type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v: number) => fmtNum(v)} minTickGap={24} {...axis} />
+            <XAxis dataKey="km" padding={inset} type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v: number) => fmtNum(v)} minTickGap={24} tickMargin={8} {...axis} />
             <YAxis {...euroAxis} />
             <Tooltip {...tooltip} labelFormatter={(v) => fmtKm(Number(v))} />
             <Line dataKey="loss" name={lossName} stroke="var(--accent)" strokeWidth={2} dot={dots} {...motion} />
