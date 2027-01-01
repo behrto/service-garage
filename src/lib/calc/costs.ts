@@ -1,3 +1,4 @@
+import { today } from '../format'
 import { schedule } from './fixed'
 import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type TireChange } from '../../types'
 
@@ -21,7 +22,7 @@ export interface CostSources {
   expenses: Expense[]
 }
 
-export function collectCosts(s: CostSources, asOf: string): CostItem[] {
+export function collectCosts(s: CostSources, asOf = today()): CostItem[] {
   const items: CostItem[] = []
   const add = (amount: number | undefined, date: string | undefined, category: CostCategory, label: string) => {
     if (amount !== undefined) items.push({ amount, date, category, label })
