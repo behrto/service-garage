@@ -51,17 +51,19 @@ Produktlink nur mit `http:` oder `https:` speichern und anzeigen (`rel="noopener
 - `useLoadData` filtert zentral nach dem aktiven Fahrzeug, `save()` setzt `vehicleId` zentral. Ein Test prüft beides für alle Tabellen.
 - Löschen eines Fahrzeugs ist endgültig, verlangt die Eingabe des Namens und bietet vorher ein Backup an.
 
-## 3.1 Synchronisierung
+## 3.1 Synchronisierung über den eigenen Cloud-Speicher
 
-- Eigener Dienst `lib/sync`, aktiv nur mit `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`. Ohne sie bleibt die App unverändert.
-- Eine Tabelle `records` (`user_id`, `table_name`, `id`, `vehicle_id`, `data jsonb`, `version`, `updated_at`, `deleted_at`) mit RLS, Dateien in einem privaten Bucket.
-- Warteschlange in IndexedDB, Versionsprüfung auf dem Server. Bei Konflikten bleiben beide Fassungen erhalten und der Nutzer entscheidet.
-- **Offen:** Supabase-Projekt und öffentliche Schlüssel muss der Betreiber anlegen. Bis dahin Code, SQL und Anleitung, geprüft mit einem nachgebildeten Server.
+Geändert gegenüber der ersten Fassung: kein zentrales Backend. Die App soll auch von Familie und Freunden genutzt werden, deren Daten nicht beim Betreiber liegen sollen.
+
+- Jeder verbindet sein eigenes Konto bei einem Cloud-Speicher. Die App greift nur auf ihren eigenen Ordner zu. Anmeldung direkt beim Anbieter (OAuth mit PKCE), kein geheimer Schlüssel in der App.
+- Anbieter hinter einer kleinen Schnittstelle (`list`, `read`, `write` mit Versionsprüfung, `delete`), damit weitere folgen können.
+- Warteschlange in IndexedDB. Ein Datensatz wird nie still überschrieben: Bei Konflikten bleiben beide Fassungen erhalten und der Nutzer entscheidet.
+- **Offen:** erster Anbieter (Dropbox, Google Drive oder OneDrive). Die App muss dort einmalig registriert werden.
 
 ## 3.3 Offline-App und Benachrichtigungen
 
 - Eigener Service Worker ohne Plugin: Programmdateien im Cache, `index.html` zuerst aus dem Netz. Neue Version erst nach Bestätigung aktivieren.
-- Erinnerungen in der App funktionieren ohne Konto. Push bei geschlossener App braucht 3.1 und wird bis dahin nicht als verfügbar angezeigt.
+- Erinnerungen in der App funktionieren ohne Konto. Push bei geschlossener App bräuchte einen Server und entfällt mit 3.1. Ersatz: Termine als Kalenderdatei (`.ics`) exportieren.
 
 ## 3.4 Fahrzeugwert
 
