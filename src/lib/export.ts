@@ -2,6 +2,7 @@ import type { Field } from '../features/fields'
 import { fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
 import { createBackup } from './backup'
+import { setMileage, wheelIntervals, wheelStatus } from './calc/tires'
 import { patchSettings } from './repo'
 import { today } from './format'
 
@@ -13,11 +14,16 @@ export interface Sheet {
 
 export function sheets(d: Data): Sheet[] {
   const s = <T extends object>(name: string, columns: Field<T>[], rows: T[]) => ({ name, columns: columns as unknown as Field[], rows })
+  const intervals = wheelIntervals(d.tireChanges, d.wheelSets, d.vehicle.currentKm)
+  const wheels = d.wheelSets.map((w) => {
+    const m = setMileage(w, intervals)
+    return { ...w, status: wheelStatus(w), mileage: m.km, mileageNote: m.complete ? 'vollständig' : 'Kilometerstände fehlen' }
+  })
   return [
     s('Fahrzeugdaten', vehicleFields, [d.vehicle]),
     s('Wartung', maintenanceFields, d.maintenance),
     s('Aufgaben', taskFields, d.tasks),
-    s('Radsätze', [...wheelSetFields, ...soldFields], d.wheelSets),
+    s<(typeof wheels)[number]>('Radsätze', [...wheelSetFields, ...soldFields, { key: 'status', label: 'Status' }, { key: 'mileage', label: 'Laufleistung (km)', type: 'number' }, { key: 'mileageNote', label: 'Datenlage Laufleistung' }], wheels),
     s('Reifenwechsel', tireChangeFields(d.wheelSets), d.tireChanges),
     s('Reifenmessungen', measurementFields(d.wheelSets), d.measurements),
     s('Bremsen', brakeFields, d.brakes),

@@ -10,6 +10,7 @@ import { useData } from '../hooks/useData'
 import { db } from '../lib/db'
 import { downloadBackup, downloadCsv, downloadXlsx, sheets } from '../lib/export'
 import { fmtDate } from '../lib/format'
+import { OPTIONAL_TILES } from '../lib/tileOrder'
 import { patchSettings } from '../lib/repo'
 
 export function Settings() {
@@ -41,6 +42,28 @@ export function Settings() {
             initial={data.settings}
             onSubmit={({ soonKm, soonDays }) => patchSettings({ soonKm, soonDays })}
           />
+        </section>
+        <section className="card">
+          <h2 className="font-semibold">Profiltiefe</h2>
+          <p className="mb-3 mt-1 text-sm text-muted">Gesetzlich gelten ganzjährig mindestens 1,6 mm im Hauptprofil (§ 36 Abs. 3 StVZO). Hier legst du fest, ab wann du selbst gewarnt werden möchtest.</p>
+          <EntityForm
+            fields={[{ key: 'treadSummer', label: 'Warnschwelle Sommerreifen (mm)', type: 'number', required: true, min: 1.6 }, { key: 'treadWinter', label: 'Warnschwelle Winter- und Ganzjahresreifen (mm)', type: 'number', required: true, min: 1.6 }]}
+            initial={{ treadSummer: data.settings.treadSummer ?? 3, treadWinter: data.settings.treadWinter ?? 4 }}
+            onSubmit={({ treadSummer, treadWinter }) => patchSettings({ treadSummer, treadWinter })}
+          />
+        </section>
+        <section className="card">
+          <h2 className="mb-3 font-semibold">Optionale Dashboard-Kacheln</h2>
+          {Object.entries(OPTIONAL_TILES).map(([id, label]) => {
+            const hidden = data.settings.hiddenTiles ?? []
+            return (
+              <label key={id} className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" className="size-4 accent-(--accent)" checked={!hidden.includes(id)}
+                  onChange={(e) => patchSettings({ hiddenTiles: e.target.checked ? hidden.filter((h) => h !== id) : [...hidden, id] })} />
+                {label}
+              </label>
+            )
+          })}
         </section>
         <section className="card">
           <h2 className="font-semibold">Backup & Wiederherstellung</h2>

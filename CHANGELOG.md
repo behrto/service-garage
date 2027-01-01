@@ -1,5 +1,16 @@
 # Änderungen
 
+## Phase 2.4 – Laufleistung je Radsatz
+
+- Laufleistung aus allen Montagezeiträumen, mit Demontage ohne Folgesatz, Vorlaufleistung und Abgang (verkauft oder entsorgt).
+- Fehlende oder widersprüchliche Kilometerstände werden angezeigt und nicht mehr als 0 km gerechnet. Neue Wechsel werden gegen ihre Nachbarn geprüft.
+- Profil je Reifen wahlweise innen, Mitte und außen. Verschleiß je 1.000 km und geschätzte Restlaufleistung ab 1.000 km Strecke und 0,5 mm Abnutzung.
+- Gesetzliche Grenze (1,6 mm, § 36 Abs. 3 StVZO) und persönliche Warnschwellen sind getrennt.
+- Auswertung mit Diagrammen, ausblendbare Dashboard-Kachel für den montierten Radsatz.
+- Kaufpreis zählt nur auf Wunsch zu den Gesamtkosten, damit bereits erfasste Käufe nicht doppelt zählen.
+- Datenmodell: nur optionale Felder, keine Migration nötig. Alte Backups lassen sich weiter einlesen.
+- Einschränkung: Neue Reifen auf vorhandenen Felgen am besten als neuen Radsatz anlegen, sonst laufen Kilometer und Kosten zusammen.
+
 ## Phase 2.3 – HU-Erinnerung
 
 - Dashboard und Aufgaben zeigen die Frist laut Prüfplakette mit einstellbarer Vorwarnzeit.
