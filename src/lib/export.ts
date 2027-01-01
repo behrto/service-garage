@@ -1,5 +1,5 @@
 import type { Field } from '../features/fields'
-import { documentFields, fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
+import { documentFields, fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, soldVehicleFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
 import { createBackup, missingFiles } from './backup'
 import { modCosts } from './calc/modifications'
@@ -7,6 +7,8 @@ import { describeDoc, docType, linkTargets } from './calc/documents'
 import { setMileage, wheelIntervals, wheelStatus } from './calc/tires'
 import { patchSettings } from './repo'
 import { today } from './format'
+import { fileSlug, vehicleLabel } from './calc/vehicles'
+import { VEHICLE_STATUS } from '../types'
 
 export interface Sheet {
   name: string
@@ -14,7 +16,8 @@ export interface Sheet {
   rows: object[]
 }
 
-export function sheets(d: Data): Sheet[] {
+/** Tabellen des angezeigten Fahrzeugs. `sensitive` nimmt Kennzeichen und FIN mit. */
+export function sheets(d: Data, { sensitive = false } = {}): Sheet[] {
   const s = <T extends object>(name: string, columns: Field<T>[], rows: T[]) => ({ name, columns: columns as unknown as Field[], rows })
   const intervals = wheelIntervals(d.tireChanges, d.wheelSets, d.vehicle.currentKm)
   const wheels = d.wheelSets.map((w) => {
@@ -22,13 +25,16 @@ export function sheets(d: Data): Sheet[] {
     return { ...w, status: wheelStatus(w), mileage: m.km, mileageNote: m.complete ? 'vollständig' : 'Kilometerstände fehlen' }
   })
   const targets = linkTargets(d)
-  const documents = (d.attachments ?? []).map((a) => {
+  const documents = (d.attachments ?? []).filter((a) => a.kind !== 'vehicle').map((a) => {
     const v = describeDoc(a, targets)
     return { ...a, title: v.title, category: v.category, docDate: v.date, uploaded: a.createdAt.slice(0, 10), fileType: docType(a.mime), linkedTo: v.links.map((l) => l.label).join(', ') }
   })
   const mods = d.modifications.map((m) => ({ ...m, total: modCosts(m, d).total }))
   return [
-    s('Fahrzeugdaten', vehicleFields, [d.vehicle]),
+    s('Fahrzeugdaten', [
+      ...vehicleFields.filter((f) => sensitive || !f.sensitive),
+      ...(d.vehicle.status ? [{ key: 'status' as const, label: 'Status', options: VEHICLE_STATUS }, ...soldVehicleFields] : []),
+    ], [d.vehicle]),
     s('Wartung', maintenanceFields, d.maintenance),
     s('Aufgaben', taskFields, d.tasks),
     s<(typeof wheels)[number]>('Radsätze', [...wheelSetFields, ...soldFields, { key: 'status', label: 'Status' }, { key: 'mileage', label: 'Laufleistung (km)', type: 'number' }, { key: 'mileageNote', label: 'Datenlage Laufleistung' }], wheels),
@@ -85,7 +91,10 @@ export function toCsv(sheet: Sheet) {
   return '\uFEFF' + lines.map((l) => l.join(';')).join('\r\n')
 }
 
-export const downloadCsv = (sheet: Sheet) => download(`${sheet.name}-${today()}.csv`, toCsv(sheet), 'text/csv;charset=utf-8')
+/** Teil des Dateinamens, sobald es mehrere Fahrzeuge gibt. */
+export const fileSuffix = (d: Pick<Data, 'vehicle' | 'vehicles'>) => ((d.vehicles?.length ?? 0) > 1 ? `-${fileSlug(vehicleLabel(d.vehicle))}` : '')
+
+export const downloadCsv = (sheet: Sheet, suffix = '') => download(`${sheet.name}${suffix}-${today()}.csv`, toCsv(sheet), 'text/csv;charset=utf-8')
 
 export async function buildWorkbook(data: Sheet[]) {
   const { default: ExcelJS } = await import('exceljs')
@@ -110,5 +119,5 @@ export async function buildWorkbook(data: Sheet[]) {
   return wb.xlsx.writeBuffer()
 }
 
-export const downloadXlsx = async (data: Sheet[]) =>
-  download(`service-garage-${today()}.xlsx`, await buildWorkbook(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+export const downloadXlsx = async (data: Sheet[], suffix = '') =>
+  download(`service-garage${suffix}-${today()}.xlsx`, await buildWorkbook(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')

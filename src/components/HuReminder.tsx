@@ -3,12 +3,14 @@ import { CalendarClock } from 'lucide-react'
 import { Modal, StatusBadge } from './ui'
 import { confirmRemove } from './Crud'
 import { addMonths, fmtDate, today } from '../lib/format'
-import { huTask, HU_ID } from '../lib/calc/hu'
+import { huTask } from '../lib/calc/hu'
+import { useData } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { save } from '../lib/repo'
 
 export function HuReminder({ states }: { states: TaskState[] }) {
-  const hu = states.find(s => s.task.id === HU_ID)
+  const hu = states.find(s => s.task.key === 'hu')
+  const { vehicle } = useData()
   const [mode, setMode] = useState<'edit' | 'renew'>()
   const [month, setMonth] = useState('')
   const [date, setDate] = useState('')
@@ -42,7 +44,8 @@ export function HuReminder({ states }: { states: TaskState[] }) {
           e.preventDefault()
           setBusy(true)
           try {
-            await save('tasks', huTask(month, mode === 'renew' ? date : hu?.lastDate))
+            const next = huTask(month, mode === 'renew' ? date : hu?.lastDate, vehicle.id)
+            await save('tasks', { ...next, id: hu?.task.id ?? next.id })
             setMode(undefined)
           } catch (err) {
             setError((err as Error).message)
@@ -64,7 +67,7 @@ export function HuReminder({ states }: { states: TaskState[] }) {
           <div className="flex flex-wrap justify-end gap-2">
             {hu && mode === 'edit' && <button type="button" className="btn" disabled={busy} onClick={async () => {
               try {
-                if (await confirmRemove('tasks', HU_ID, 'HU-Erinnerung')) setMode(undefined)
+                if (await confirmRemove('tasks', hu.task.id, 'HU-Erinnerung')) setMode(undefined)
               } catch (err) { setError((err as Error).message) }
             }}>Erinnerung löschen</button>}
             <button className="btn btn-primary" disabled={busy}>Speichern</button>

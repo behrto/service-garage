@@ -46,7 +46,7 @@ describe('Auswertungen', () => {
 })
 
 describe('Getriebeaufgabe', () => {
-  const t: RecurringTask = { ...task, id: 't-dsg', title: 'Getriebe-Service' }
+  const t: RecurringTask = { ...task, id: 't-dsg', key: 'dsg', title: 'Getriebe-Service' }
   it('nennt DSG nur bei DSG-Getriebe', () => {
     expect(gearboxTitle(t, '7-Gang-DSG').title).toBe('DSG-Service')
     expect(gearboxTitle({ ...t, title: 'DSG-Service' }, 'Schaltgetriebe').title).toBe('Getriebe-Service')

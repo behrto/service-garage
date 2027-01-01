@@ -5,6 +5,8 @@ import { findOrphans, LARGE_FILE, type DocView } from '../../lib/calc/documents'
 import { db } from '../../lib/db'
 import { fmtSize } from '../../lib/files'
 import { deleteDocument, recoverFile } from '../../lib/repo'
+import { useData } from '../../hooks/useData'
+import { ownerOf } from '../../lib/calc/vehicles'
 
 function useEstimate(trigger: number) {
   const [text, setText] = useState('Wird ermittelt …')
@@ -52,6 +54,7 @@ function Cleanup({ title, hint, rows }: { title: string; hint: string; rows: { i
 }
 
 export function Storage({ views }: { views: DocView[] }) {
+  const { vehicle } = useData()
   const keys = useLiveQuery(() => db.files.toCollection().primaryKeys())
   const estimate = useEstimate(keys?.length ?? 0)
   // Frisch gelesen, damit Liste und Inhalte aus demselben Stand stammen.
@@ -59,7 +62,7 @@ export function Storage({ views }: { views: DocView[] }) {
   const total = views.reduce((sum, v) => sum + v.doc.size, 0)
   const large = views.filter((v) => v.doc.size > LARGE_FILE).length
   const row = (v: DocView) => ({ id: v.doc.id, label: `${v.title} · ${v.doc.name} · ${fmtSize(v.doc.size)}` })
-  const broken = (orphans?.withoutContent.length ?? 0) + (orphans?.withoutMeta.length ?? 0)
+  const broken = (orphans?.withoutContent.filter((d) => ownerOf(d) === vehicle.id).length ?? 0) + (orphans?.withoutMeta.length ?? 0)
 
   return (
     <details className="card group mt-6">
@@ -74,7 +77,7 @@ export function Storage({ views }: { views: DocView[] }) {
         </div>
         <Cleanup title="Nicht verknüpfte Dokumente" hint="Diese Dateien hängen an keinem Eintrag. Gelöscht wird nur, was du auswählst." rows={views.filter((v) => !v.links.length).map(row)} />
         <Cleanup title="Dokumente ohne Inhalt" hint="Die Angaben sind vorhanden, die Datei selbst fehlt. Ein älteres Backup enthält sie vielleicht noch."
-          rows={(orphans?.withoutContent ?? []).map((d) => ({ id: d.id, label: d.title || d.name }))} />
+          rows={(orphans?.withoutContent ?? []).filter((d) => ownerOf(d) === vehicle.id).map((d) => ({ id: d.id, label: d.title || d.name }))} />
         {!!orphans?.withoutMeta.length && (
           <div>
             <h3 className="font-semibold">Inhalte ohne Angaben ({orphans.withoutMeta.length})</h3>

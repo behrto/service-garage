@@ -10,6 +10,7 @@ import { documentFields } from '../features/fields'
 import { useData } from '../hooks/useData'
 import { describeDoc, DOC_SORTS, docType, filterDocs, LARGE_FILE, linkTargets, validity, type DocSort, type DocView, type Proposal } from '../lib/calc/documents'
 import { downloadDocument, downloadZip } from '../lib/documentFiles'
+import { fileSuffix } from '../lib/export'
 import { fmtSize } from '../lib/files'
 import { fmtDate, fmtEur, fmtKm, NA, today } from '../lib/format'
 import { deleteDocument, unlinkDocument, updateDocument } from '../lib/repo'
@@ -48,7 +49,9 @@ function useUpload() {
 
 export default function Documents() {
   const data = useData()
-  const { attachments = [], settings } = data
+  const { settings } = data
+  // Das Fahrzeugbild gehört zur Garage und steht nicht zusätzlich in der Liste.
+  const attachments = (data.attachments ?? []).filter((a) => a.kind !== 'vehicle')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [type, setType] = useState('')
@@ -73,7 +76,7 @@ export default function Documents() {
   async function zip(docs: typeof attachments) {
     setZipping(true)
     try {
-      const skipped = await downloadZip(docs)
+      const skipped = await downloadZip(docs, fileSuffix(data))
       if (skipped.length) window.alert(`Ohne Inhalt und deshalb nicht im ZIP:\n\n${skipped.join('\n')}`)
     } catch (err) {
       window.alert(`ZIP konnte nicht erstellt werden: ${(err as Error).message}`)

@@ -8,7 +8,8 @@ import { ImportButton } from '../components/ImportButton'
 import { PageHeader } from '../components/ui'
 import { useData } from '../hooks/useData'
 import { db } from '../lib/db'
-import { downloadBackup, downloadCsv, downloadXlsx, sheets } from '../lib/export'
+import { downloadBackup, downloadCsv, downloadXlsx, fileSuffix, sheets } from '../lib/export'
+import { vehicleLabel } from '../lib/calc/vehicles'
 import { fmtDate } from '../lib/format'
 import { OPTIONAL_TILES } from '../lib/tileOrder'
 import { patchSettings } from '../lib/repo'
@@ -16,7 +17,8 @@ import { patchSettings } from '../lib/repo'
 export function Settings() {
   const auto = useSyncExternalStore(subscribe, snapshot)
   const data = useData()
-  const all = sheets(data)
+  const [sensitive, setSensitive] = useState(false)
+  const all = sheets(data, { sensitive })
   const [csv, setCsv] = useState('Wartung')
   const [busy, setBusy] = useState(false)
 
@@ -83,10 +85,15 @@ export function Settings() {
         </section>
         <section className="card">
           <h2 className="mb-3 font-semibold">Export</h2>
+          {(data.vehicles?.length ?? 0) > 1 && <p className="mb-3 text-sm text-muted">Excel, CSV und Druckansicht enthalten nur das gewählte Fahrzeug: {vehicleLabel(data.vehicle)}. Das JSON-Backup enthält alle.</p>}
+          <label className="mb-3 flex min-h-11 items-center gap-2 text-sm sm:min-h-8">
+            <input type="checkbox" className="size-4 shrink-0 accent-(--accent)" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
+            Kennzeichen und FIN in Excel und CSV mit ausgeben
+          </label>
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn" disabled={busy} onClick={async () => {
               setBusy(true)
-              try { await downloadXlsx(all) } catch (e) { window.alert(`Excel-Export fehlgeschlagen: ${(e as Error).message}`) } finally { setBusy(false) }
+              try { await downloadXlsx(all, fileSuffix(data)) } catch (e) { window.alert(`Excel-Export fehlgeschlagen: ${(e as Error).message}`) } finally { setBusy(false) }
             }}><FileSpreadsheet size={16} /> {busy ? 'Erstelle …' : 'Excel (.xlsx)'}</button>
             <Link to="/bericht" className="btn"><Printer size={16} /> Druckansicht / PDF</Link>
           </div>
@@ -94,7 +101,7 @@ export function Settings() {
             <select className="input max-w-60" value={csv} onChange={(e) => setCsv(e.target.value)} aria-label="Tabelle für CSV">
               {all.map((s) => <option key={s.name}>{s.name}</option>)}
             </select>
-            <button className="btn" onClick={() => downloadCsv(all.find((s) => s.name === csv)!)}><Download size={16} /> CSV speichern</button>
+            <button className="btn" onClick={() => downloadCsv(all.find((s) => s.name === csv)!, fileSuffix(data))}><Download size={16} /> CSV speichern</button>
           </div>
         </section>
         <section className="card border-red-400/30">

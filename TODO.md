@@ -13,7 +13,7 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
 
 ## Phase 3
 
-- [ ] 3.2 Mehrere Fahrzeuge
+- [x] 3.2 Mehrere Fahrzeuge
 - [ ] 3.1 Synchronisierung über den eigenen Cloud-Speicher (Anbieter noch offen)
 - [ ] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport
 - [ ] 3.4 Fahrzeugwert und Wertentwicklung

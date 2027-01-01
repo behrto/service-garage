@@ -14,6 +14,8 @@ export interface Field<T = object> {
   required?: boolean
   min?: number
   placeholder?: string
+  /** Erscheint in Druckansicht und Tabellenexport nur auf ausdrücklichen Wunsch. */
+  sensitive?: boolean
   show?: (values: Record<string, unknown>) => boolean
 }
 
@@ -163,11 +165,16 @@ export const fuelFields: Field<Expense>[] = expenseFields
   .map(f => ({ ...f, show: undefined, required: f.required || ['km', 'liters', 'fill'].includes(f.key) }))
 
 export const vehicleFields: Field<Vehicle>[] = [
+  { key: 'name', label: 'Bezeichnung', placeholder: 'ohne Angabe: Hersteller und Modell' },
   { key: 'make', label: 'Hersteller' },
   { key: 'model', label: 'Modell' },
   { key: 'generation', label: 'Modellgeneration' },
   { key: 'modelYear', label: 'Modelljahr', type: 'number' },
   { key: 'firstRegistration', label: 'Erstzulassung', type: 'date' },
+  { key: 'plate', label: 'Kennzeichen', sensitive: true },
+  { key: 'vin', label: 'Fahrzeug-Identifizierungsnummer (FIN)', sensitive: true },
+  { key: 'purchaseDate', label: 'Kaufdatum', type: 'date' },
+  { key: 'purchasePrice', label: 'Kaufpreis (€) – zählt nicht zu den laufenden Kosten', type: 'number' },
   { key: 'handoverDate', label: 'Fahrzeugübernahme', type: 'date' },
   { key: 'handoverKm', label: 'km-Stand bei Übernahme', type: 'number' },
   { key: 'engine', label: 'Motor' },
@@ -183,6 +190,12 @@ export const vehicleFields: Field<Vehicle>[] = [
   { key: 'annualKm', label: 'Geschätzte Jahresfahrleistung (km)', type: 'number' },
   { key: 'consumption', label: 'Ø Verbrauch (l/100 km)', type: 'number' },
   { key: 'drivingProfile', label: 'Fahrprofil', type: 'textarea' },
+]
+
+export const soldVehicleFields: Field<Vehicle>[] = [
+  { key: 'soldDate', label: 'Verkauft am', type: 'date', required: true },
+  { key: 'soldPrice', label: 'Verkaufspreis (€) – zählt nicht zu den laufenden Kosten', type: 'number' },
+  { key: 'soldKm', label: 'Kilometerstand beim Verkauf', type: 'number' },
 ]
 
 /** Ausgaben und Wartungen, die sich mit einem Umbau verknüpfen lassen (ohne Zahlungspläne). */

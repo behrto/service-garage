@@ -1,8 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, useContext } from 'react'
-import { db, type TableName, type Tables } from '../lib/db'
+import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
+import type { Table } from 'dexie'
+import { db, OWNED_TABLES, type TableName, type Tables } from '../lib/db'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
-import { annualRate, mileagePoints } from '../lib/calc/mileage'
+import { costsAsOf, taskContext } from '../lib/calc/garage'
+import { pickVehicle, sortVehicles } from '../lib/calc/vehicles'
+import { setShownVehicle, subscribeVehicle, wantedVehicle } from '../lib/vehicleState'
 import { today } from '../lib/format'
 import { collectCosts, summarize } from '../lib/calc/costs'
 import { setMileage, treadLimit, wear, wheelIntervals } from '../lib/calc/tires'
@@ -11,28 +14,62 @@ import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
 
 type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
 /** `attachments` sind nur die Metadaten der Dokumente, ohne Inhalte. */
-export type Data = Lists & { vehicle: Tables['vehicle']; settings: Tables['settings']; attachments?: Tables['attachments'][] }
+export type Data = Lists & { vehicle: Tables['vehicle']; vehicles?: Tables['vehicle'][]; settings: Tables['settings']; attachments?: Tables['attachments'][] }
 
-const alive = async <T extends { deletedAt?: string }>(q: Promise<T[]>) => (await q).filter((r) => !r.deletedAt)
+const alive = (r: { deletedAt?: string }) => !r.deletedAt
+
+/**
+ * Die Daten des gewählten Fahrzeugs. Nur hier wird für die Seiten nach Fahrzeug gefiltert.
+ * Wichtig: ausschließlich Dexie-Abfragen direkt abwarten. Hinter einer eigenen `async`-Funktion
+ * verliert `liveQuery` die Beobachtung und die Ansicht aktualisiert sich nicht mehr.
+ */
+export async function loadData(wanted?: string) {
+  const vehicles = sortVehicles((await db.vehicle.toArray()).filter(alive))
+  const settings = (await db.settings.get('settings')) ?? defaultSettings()
+  const vehicle = pickVehicle(vehicles, wanted, settings.activeVehicleId) ?? defaultVehicle()
+  const own = <K extends (typeof OWNED_TABLES)[number]>(table: K) => (db[table] as Table<Tables[K]>).where('vehicleId').equals(vehicle.id).filter(alive).toArray()
+  return {
+    vehicle,
+    vehicles,
+    settings,
+    maintenance: await own('maintenance'),
+    tasks: (await own('tasks')).map((t) => gearboxTitle(t, vehicle.transmission)),
+    wheelSets: await own('wheelSets'),
+    tireChanges: await own('tireChanges'),
+    measurements: await own('measurements'),
+    brakes: await own('brakes'),
+    care: await own('care'),
+    expenses: await own('expenses'),
+    modifications: await own('modifications'),
+    attachments: await own('attachments'),
+  }
+}
 
 export function useLoadData(): Data | undefined {
-  return useLiveQuery(async () => {
-    const vehicle = (await db.vehicle.get('vehicle')) ?? defaultVehicle()
-    return {
-      vehicle,
-      settings: (await db.settings.get('settings')) ?? defaultSettings(),
-      maintenance: await alive(db.maintenance.toArray()),
-      tasks: (await alive(db.tasks.toArray())).map((t) => gearboxTitle(t, vehicle.transmission)),
-      wheelSets: await alive(db.wheelSets.toArray()),
-      tireChanges: await alive(db.tireChanges.toArray()),
-      measurements: await alive(db.measurements.toArray()),
-      brakes: await alive(db.brakes.toArray()),
-      care: await alive(db.care.toArray()),
-      expenses: await alive(db.expenses.toArray()),
-      modifications: await alive(db.modifications.toArray()),
-      attachments: await alive(db.attachments.toArray()),
-    }
-  })
+  const wanted = useSyncExternalStore(subscribeVehicle, wantedVehicle)
+  const data = useLiveQuery(() => loadData(wanted), [wanted])
+  // Gespeichert wird immer in das Fahrzeug, das gerade zu sehen ist.
+  const shown = data?.vehicle.id
+  useLayoutEffect(() => {
+    if (shown) setShownVehicle(shown)
+  }, [shown])
+  return data
+}
+
+/** Alle Fahrzeuge für die Garage, die als einzige Ansicht mehrere zusammen zeigt. */
+export function useGarage() {
+  return useLiveQuery(async () => ({
+    vehicles: sortVehicles((await db.vehicle.toArray()).filter(alive)),
+    maintenance: await db.maintenance.filter(alive).toArray(),
+    tasks: await db.tasks.filter(alive).toArray(),
+    wheelSets: await db.wheelSets.filter(alive).toArray(),
+    tireChanges: await db.tireChanges.filter(alive).toArray(),
+    brakes: await db.brakes.filter(alive).toArray(),
+    care: await db.care.filter(alive).toArray(),
+    expenses: await db.expenses.filter(alive).toArray(),
+    modifications: await db.modifications.filter(alive).toArray(),
+    images: await db.attachments.filter((a) => a.kind === 'vehicle').toArray(),
+  }))
 }
 
 export const DataContext = createContext<Data | null>(null)
@@ -45,12 +82,7 @@ export function useData() {
 
 export function useTaskStates() {
   const { tasks, vehicle, settings, maintenance } = useData()
-  const rate = annualRate(mileagePoints([
-    { date: vehicle.handoverDate, km: vehicle.handoverKm },
-    ...maintenance, ...(vehicle.kmLog ?? []),
-    { date: vehicle.kmDate, km: vehicle.currentKm },
-  ]).filter(p => p.date <= today()))
-  return evaluateTasks(tasks, { today: today(), currentKm: vehicle.currentKm, annualKm: rate ?? vehicle.annualKm, soonKm: settings.soonKm, soonDays: settings.soonDays, maintenance })
+  return evaluateTasks(tasks, taskContext(vehicle, maintenance, settings, today()))
 }
 
 export function useCosts() {
@@ -59,7 +91,7 @@ export function useCosts() {
   const drivenKm = currentKm === undefined ? undefined : currentKm - (handoverKm ?? 0)
   const missing = data.maintenance.filter((e) => e.cost === undefined).length
   const asOf = today()
-  const items = collectCosts(data, asOf)
+  const items = collectCosts(data, costsAsOf(data.vehicle, asOf))
   const missingMods = data.modifications.filter((m) => incompleteCosts(m, data)).length
   return { missing, missingMods, items, ...summarize(items, asOf, drivenKm), drivenKm }
 }

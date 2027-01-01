@@ -1,5 +1,16 @@
 # Änderungen
 
+## Phase 3.2 – Mehrere Fahrzeuge
+
+- Neue Seite „Garage“ mit Karten je Fahrzeug: Bild, Kilometerstand, Kosten dieses Jahr und gesamt, nächste Wartung und HU, offene Aufgaben. Wahlweise Gesamtkosten aller Fahrzeuge.
+- Fahrzeuge hinzufügen, wechseln, als Standard festlegen, archivieren, reaktivieren, als verkauft markieren und endgültig löschen. Die Auswahl in der Navigation erscheint ab zwei Fahrzeugen.
+- Jedes Fahrzeug hat eigene Einträge, Standardaufgaben, HU-Erinnerung und Dokumente. Ein Wechsel schließt offene Dialoge; er gilt nur im jeweiligen Tab.
+- Neue optionale Angaben: Bezeichnung, Kennzeichen, FIN, Kaufdatum und -preis, Verkaufsdaten, Fahrzeugbild. Kauf- und Verkaufspreis zählen nicht zu den laufenden Kosten. Bei verkauften Fahrzeugen zählen Zahlungspläne nur bis zum Verkaufsdatum.
+- Kennzeichen und FIN erscheinen weder im Dashboard noch in der Garage und in CSV, Excel und Druckansicht nur nach ausdrücklicher Auswahl.
+- CSV, Excel, Druckansicht und Dokumente-ZIP enthalten das gewählte Fahrzeug; bei mehreren steht sein Name im Dateinamen. Das JSON-Backup enthält alle.
+- Datenmodell: Datenbank-Version 4 mit `vehicleId`. Vorhandene Daten gehören dem ersten Fahrzeug, IDs und Verknüpfungen bleiben gleich. Standardaufgaben werden über `key` erkannt.
+- Das JSON-Backup bleibt Version 1, alte Backups lassen sich weiter einlesen. Backups mit mehreren Fahrzeugen nicht in ältere App-Stände einspielen: Dort werden die Daten vermischt. Nach der Aktualisierung alte, noch offene Tabs neu laden.
+
 ## Phase 2.6 – Zentrale Dokumentenverwaltung
 
 - Neue Seite „Dokumente“ mit Kategorien, Angaben wie Aussteller, Gültigkeit und Rechnungsnummer, Suche, Filtern, Sortierung und Vorschau für PDF und Bilder.

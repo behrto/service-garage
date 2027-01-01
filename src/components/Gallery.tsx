@@ -10,7 +10,7 @@ import { Modal } from './ui'
 const stageOf = (value: string) => (value || undefined) as PhotoStage | undefined
 
 /** Jedes Bild wird einzeln geladen. */
-function Photo({ id, alt, className }: { id: string; alt: string; className: string }) {
+export function Photo({ id, alt, className }: { id: string; alt: string; className: string }) {
   const file = useLiveQuery(async () => (await db.files.get(id)) ?? null, [id])
   if (file === null) return <span className="block p-3 text-xs text-muted">Bildinhalt fehlt.</span>
   return file ? <img src={file.dataUrl} alt={alt} className={className} /> : <span className={`block bg-raised ${className}`} />

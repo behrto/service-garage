@@ -1,4 +1,3 @@
-import { HU_ID } from './hu'
 import type { MaintenanceEntry, RecurringTask } from '../../types'
 import { addDays, addMonths, daysBetween } from '../format'
 import { lastOilChange } from './oil'
@@ -44,7 +43,7 @@ export function evaluateTask(task: RecurringTask, ctx: Context): TaskState {
   const lastDate = oilIsNewer ? oil.date : task.lastDate
   const lastKm = oilIsNewer ? oil.km : task.lastKm
   const s: TaskState = { task, status: 'open', lastDate, lastKm }
-  if (task.once || task.id === HU_ID) {
+  if (task.once || task.key === 'hu') {
     s.dueDate = s.latestDate = task.targetDate
     s.dueKm = s.latestKm = task.targetKm
     if (s.dueDate) s.daysLeft = daysBetween(ctx.today, s.dueDate)
@@ -90,6 +89,6 @@ const GEARBOX_TITLES = ['Getriebe-Service', 'DSG-Service']
 
 /** Die Standard-Getriebeaufgabe heißt nur bei einem DSG „DSG-Service“. Eigene Titel bleiben erhalten. */
 export const gearboxTitle = (task: RecurringTask, transmission?: string): RecurringTask =>
-  task.id === 't-dsg' && GEARBOX_TITLES.includes(task.title)
+  task.key === 'dsg' && GEARBOX_TITLES.includes(task.title)
     ? { ...task, title: /dsg/i.test(transmission ?? '') ? 'DSG-Service' : 'Getriebe-Service' }
     : task

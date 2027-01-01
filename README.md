@@ -61,9 +61,17 @@ Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate 
 
 Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Hinweise erscheinen in der App, ohne Push-Nachrichten.
 
-## Phase 3 – Erweiterungen (geplant)
+## Mehrere Fahrzeuge
 
-Optionale Gerätesynchronisierung mit Supabase, mehrere Fahrzeuge, Push-Erinnerungen, Wertentwicklung und ein Verkaufsbericht auf Basis der bestehenden Kosten pro Kilometer und Druckansicht. Vor Cloud-Nutzung Datenschutz, Benutzerzugriff und Konfliktbehandlung klären.
+Unter **Garage** (mobil unter **Mehr**) lassen sich weitere Fahrzeuge anlegen. Ab zwei Fahrzeugen erscheint die Auswahl in der Navigation. Alle Seiten, Aufgaben, Dokumente und Exporte beziehen sich auf das gewählte Fahrzeug; die Akzentfarbe, Warnschwellen und Kachelreihenfolge gelten für alle. Beim Start gilt das Standardfahrzeug, sonst das zuletzt gewählte.
+
+Archivierte und verkaufte Fahrzeuge bleiben einsehbar und erzeugen in Dashboard und Garage keine fälligen Aufgaben. Löschen ist endgültig und entfernt alle Einträge und Dateien dieses Fahrzeugs. Vorher nennt die App deren Anzahl, bietet ein Backup an und verlangt den Fahrzeugnamen. Das letzte aktive Fahrzeug lässt sich nicht löschen.
+
+Kennzeichen und FIN sind nur in den Fahrzeugdaten sichtbar. CSV, Excel und Druckansicht enthalten sie nur nach ausdrücklicher Auswahl. Das JSON-Backup enthält sie immer.
+
+## Phase 3 – Weitere Erweiterungen (geplant)
+
+Synchronisierung über den eigenen Cloud-Speicher (ohne zentrales Backend), Offline-App mit Erinnerungen und Kalenderexport, Wertentwicklung und ein Verkaufsbericht. Einzelheiten stehen in [docs/PLAN.md](docs/PLAN.md).
 
 ## Daten und Datenschutz
 
@@ -88,5 +96,5 @@ Optionale Gerätesynchronisierung mit Supabase, mehrere Fahrzeuge, Push-Erinneru
 Entscheidungen:
 
 - **HashRouter**, damit Neuladen auf Unterseiten bei GitHub Pages funktioniert.
-- **Schreibzugriffe nur über `lib/repo.ts`**. Datensätze haben UUID, Zeitstempel und Löschmarkierung, sodass später ein Backend (z. B. Supabase) ergänzt werden kann.
+- **Schreibzugriffe nur über `lib/repo.ts`**. Datensätze haben UUID, Zeitstempel und Löschmarkierung, sodass später eine Synchronisierung ergänzt werden kann.
 - **PDF** entsteht über die Druckansicht des Browsers.

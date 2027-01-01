@@ -1,14 +1,18 @@
 import Dexie from 'dexie'
 import { z } from 'zod'
-import { db, TABLE_NAMES, type TableName } from './db'
+import { db, OWNED_TABLES, TABLE_NAMES, type TableName } from './db'
+import { adoptData, FIRST_VEHICLE, sortVehicles, startVehicle } from './calc/vehicles'
+import { setWantedVehicle } from './vehicleState'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
-import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, DOC_CATEGORIES, LINK_TABLES, MOD_CATEGORIES, MOD_STATUS, PHOTO_STAGES } from '../types'
+import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, DOC_CATEGORIES, LINK_TABLES, MOD_CATEGORIES, MOD_STATUS, PHOTO_STAGES, VEHICLE_STATUS } from '../types'
 import { safeLink } from './calc/modifications'
 import { backupAttachment, migrateAttachment, type RawAttachment } from './calc/attachments'
-import type { Attachment, LinkTable, StoredFile } from '../types'
+import type { Attachment, LinkTable, StoredFile, Vehicle } from '../types'
 
 const base = { id: z.string().min(1), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().optional() }
 const rec = <T extends z.ZodRawShape>(shape: T) => z.array(z.looseObject({ ...base, ...shape })).default([])
+/** Datensätze eines Fahrzeugs. Ältere Dateien haben noch keine Angabe. */
+const own = <T extends z.ZodRawShape>(shape: T) => rec({ vehicleId: z.string().min(1).optional(), ...shape })
 const str = z.string()
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum muss das Format JJJJ-MM-TT haben')
 const n = z.number()
@@ -19,33 +23,36 @@ const schema = z.object({
   version: z.literal(1),
   exportedAt: str,
   data: z.object({
-    vehicle: rec({ currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date) }),
-    maintenance: rec({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
+    vehicle: rec({
+      currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date),
+      name: opt(str), plate: opt(str), vin: opt(str), purchaseDate: opt(date), purchasePrice: opt(n), status: opt(z.enum(VEHICLE_STATUS)), soldDate: opt(date), soldPrice: opt(n), soldKm: opt(n),
+    }),
+    maintenance: own({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
     // Alte Dateien haben nur `entryId`, neuere `links`.
-    attachments: rec({
+    attachments: own({
       entryId: opt(str), links: opt(z.array(z.object({ table: z.enum(LINK_TABLES), id: str }))), name: str, mime: str, size: n,
-      dataUrl: z.string().startsWith('data:'), missing: opt(z.boolean()), kind: opt(z.literal('photo')), stage: opt(z.enum(PHOTO_STAGES)),
+      dataUrl: z.string().startsWith('data:'), missing: opt(z.boolean()), kind: opt(z.enum(['photo', 'vehicle'])), stage: opt(z.enum(PHOTO_STAGES)),
       title: opt(str), category: opt(z.enum(DOC_CATEGORIES)), issuer: opt(str), docDate: opt(date), validUntil: opt(date), invoiceNumber: opt(str), amount: opt(n), km: opt(n), tags: opt(str), notes: opt(str),
     }),
-    tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n), sourceId: opt(str), autoTitle: opt(str), autoDate: opt(date), autoRemoved: opt(z.boolean()) }),
-    wheelSets: rec({ name: str, soldDate: opt(date), boughtDate: opt(date), price: opt(n), soldPrice: opt(n), initialKm: opt(n), initialTread: opt(n), soldKm: opt(n) }),
-    tireChanges: rec({ date, km: opt(n), wheelSetId: str, cost: opt(n), action: opt(z.enum(['Montage', 'Demontage'])) }),
-    measurements: rec({ date, wheelSetId: str, km: opt(n) }),
-    brakes: rec({ date, axle: z.enum(['vorne', 'hinten']), part: z.enum(['Beläge', 'Scheiben']), action: z.enum(['Kontrolle', 'Wechsel']), cost: opt(n) }),
-    care: rec({ type: str, date, cost: opt(n) }),
-    expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str),
+    tasks: own({ key: opt(str), title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n), sourceId: opt(str), autoTitle: opt(str), autoDate: opt(date), autoRemoved: opt(z.boolean()) }),
+    wheelSets: own({ name: str, soldDate: opt(date), boughtDate: opt(date), price: opt(n), soldPrice: opt(n), initialKm: opt(n), initialTread: opt(n), soldKm: opt(n) }),
+    tireChanges: own({ date, km: opt(n), wheelSetId: str, cost: opt(n), action: opt(z.enum(['Montage', 'Demontage'])) }),
+    measurements: own({ date, wheelSetId: str, km: opt(n) }),
+    brakes: own({ date, axle: z.enum(['vorne', 'hinten']), part: z.enum(['Beläge', 'Scheiben']), action: z.enum(['Kontrolle', 'Wechsel']), cost: opt(n) }),
+    care: own({ type: str, date, cost: opt(n) }),
+    expenses: own({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str),
       interval: opt(z.enum(INTERVALS)), endDate: opt(z.iso.date()),
     }).refine(rows => rows.every(e => !e.interval || (
       FIXED_CATEGORIES.some(c => c === e.category) && e.amount > 0 && z.iso.date().safeParse(e.date).success &&
       (!e.endDate || e.endDate >= e.date)
     )), 'Ungültiger Fixkostenplan'),
-    modifications: rec({
+    modifications: own({
       title: str, category: z.enum(MOD_CATEGORIES), status: z.enum(MOD_STATUS), linkedIds: z.array(str).default([]), noAutoTasks: opt(z.boolean()),
       link: opt(str.transform(safeLink)), km: opt(n), price: opt(n), installCost: opt(n), otherCost: opt(n), soldPrice: opt(n), refund: opt(n),
       plannedDate: opt(date), purchaseDate: opt(date), installDate: opt(date), warrantyEnd: opt(date), checkDate: opt(date), registeredDate: opt(date), soldDate: opt(date), refundDate: opt(date),
       ...Object.fromEntries(APPROVALS.map(([key]) => [key, opt(z.enum(ANSWERS))])),
     }),
-    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n) }),
+    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n), activeVehicleId: opt(str), defaultVehicleId: opt(str) }),
   }),
 })
 export type Backup = z.infer<typeof schema>
@@ -82,6 +89,13 @@ export async function createBackup() {
 /** Namen der Anhänge, zu denen kein Inhalt vorhanden ist. */
 export const missingFiles = (backup: Backup) => backup.data.attachments.filter(a => a.missing).map(a => a.name)
 
+/** Fahrzeuge, auf die Einträge verweisen, die aber in der Datei fehlen. */
+export function unknownVehicles(backup: Backup) {
+  const known = new Set(backup.data.vehicle.map(v => v.id))
+  const used = OWNED_TABLES.flatMap(t => (backup.data[t] as { vehicleId?: string }[]).flatMap(r => r.vehicleId ?? []))
+  return [...new Set(used)].filter(id => !known.has(id) && (known.size > 0 || id !== FIRST_VEHICLE))
+}
+
 /** Bereitet die Anhänge eines Backups für die Datenbank auf. */
 export function splitAttachments(data: Backup['data']) {
   const ids = (rows: { id: string }[]) => new Set(rows.map(r => r.id))
@@ -97,7 +111,7 @@ export function splitAttachments(data: Backup['data']) {
 /** Ersetzt alle lokalen Daten. Schlägt etwas fehl, bleibt der alte Stand erhalten. */
 export async function restoreBackup(backup: Backup) {
   const { attachments, files } = splitAttachments(backup.data)
-  const data = { ...backup.data, attachments } as unknown as Record<TableName, object[]>
+  const data = adoptData({ ...backup.data, attachments } as unknown as Record<TableName, object[]>, new Date().toISOString())
   await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files], async () => {
     for (const t of TABLE_NAMES) {
       await db.table(t).clear()
@@ -106,8 +120,15 @@ export async function restoreBackup(backup: Backup) {
     await db.files.clear()
     await db.files.bulkAdd(files)
     if (!data.vehicle.length) await db.vehicle.add(defaultVehicle())
-    await db.settings.put({ ...defaultSettings(), ...(await db.settings.get('settings')), setupDone: true })
+    const settings = { ...defaultSettings(), ...(await db.settings.get('settings')), setupDone: true }
+    // Ungültige Verweise auf Fahrzeuge fallen auf ein vorhandenes zurück.
+    const vehicles = sortVehicles((await db.vehicle.toArray()) as Vehicle[])
+    if (!vehicles.some(v => v.id === settings.defaultVehicleId)) delete settings.defaultVehicleId
+    if (!vehicles.some(v => v.id === settings.activeVehicleId)) settings.activeVehicleId = startVehicle(vehicles, settings)?.id
+    await db.settings.put(settings)
   })
+  const settings = await db.settings.get('settings')
+  setWantedVehicle(startVehicle(sortVehicles(await db.vehicle.toArray()), settings ?? {})?.id)
 }
 
 /**
@@ -136,7 +157,8 @@ export async function importFile(file: File, beforeRestore?: () => void): Promis
   const backup = parseBackup(await file.text())
   const when = new Date(backup.exportedAt).toLocaleDateString('de-DE')
   const missing = missingFiles(backup).length
-  const warning = missing ? `\n\nAchtung: Bei ${missing} Datei(en) fehlt in diesem Backup der Inhalt.` : ''
+  const warning = (missing ? `\n\nAchtung: Bei ${missing} Datei(en) fehlt in diesem Backup der Inhalt.` : '') +
+    (unknownVehicles(backup).length ? '\n\nEinige Einträge gehören zu einem Fahrzeug, das in der Datei fehlt. Sie werden getrennt unter „Wiederhergestelltes Fahrzeug“ abgelegt.' : '')
   if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.${warning}`)) return false
   beforeRestore?.()
   await restoreBackup(backup)
