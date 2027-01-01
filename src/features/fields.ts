@@ -1,3 +1,4 @@
+import { WHEEL_LABEL, WHEELS, ZONES } from '../lib/calc/tires'
 /** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
 import { FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
 
@@ -51,23 +52,33 @@ export const taskFields: Field<RecurringTask>[] = [
 export const wheelSetFields: Field<WheelSet>[] = [
   { key: 'name', label: 'Bezeichnung', required: true },
   { key: 'season', label: 'Saison', type: 'select', options: ['Sommer', 'Winter', 'Ganzjahr'] },
-  { key: 'rim', label: 'Felge' },
+  { key: 'rimMaker', label: 'Felgenhersteller' },
+  { key: 'rim', label: 'Felgenmodell' },
   { key: 'rimSize', label: 'Felgengröße' },
   { key: 'offset', label: 'Einpresstiefe (ET)' },
   { key: 'boltPattern', label: 'Lochkreis' },
   { key: 'color', label: 'Farbe' },
-  { key: 'tireModel', label: 'Reifen' },
+  { key: 'tireMaker', label: 'Reifenhersteller' },
+  { key: 'tireModel', label: 'Reifenmodell' },
   { key: 'tireSize', label: 'Reifengröße' },
   { key: 'pressureFront', label: 'Richtdruck vorne (bar)', type: 'number' },
   { key: 'pressureRear', label: 'Richtdruck hinten (bar)', type: 'number' },
   { key: 'dot', label: 'DOT (WWJJ)', placeholder: 'z. B. 1230' },
+  { key: 'initialTread', label: 'Anfangsprofiltiefe (mm)', type: 'number' },
+  { key: 'initialKm', label: 'Schon gefahren vor der Erfassung (km)', type: 'number' },
+  { key: 'boughtDate', label: 'Kaufdatum', type: 'date' },
+  { key: 'price', label: 'Kaufpreis (€)', type: 'number' },
+  { key: 'priceInCosts', label: 'Kaufpreis und Verkaufserlös in die Gesamtkosten einrechnen (nur, wenn nicht schon als Ausgabe oder Wartung erfasst)', type: 'checkbox' },
+  { key: 'condition', label: 'Zustand' },
   { key: 'storage', label: 'Einlagerung / Lagerort' },
   { key: 'notes', label: 'Notizen', type: 'textarea' },
 ]
 
 export const soldFields: Field<WheelSet>[] = [
-  { key: 'soldDate', label: 'Verkauft am', type: 'date', required: true },
-  { key: 'soldPrice', label: 'Verkaufspreis (€)', type: 'number' },
+  { key: 'disposed', label: 'Entsorgt statt verkauft', type: 'checkbox' },
+  { key: 'soldDate', label: 'Abgegeben am', type: 'date', required: true },
+  { key: 'soldPrice', label: 'Verkaufspreis (€)', type: 'number', show: (v) => !v.disposed },
+  { key: 'soldKm', label: 'Kilometerstand beim Abbau (falls noch montiert)', type: 'number' },
 ]
 
 /** Verkaufte Radsätze stehen nicht mehr zur Wahl, außer der Eintrag verweist schon darauf. */
@@ -75,8 +86,9 @@ export const selectableSets = (sets: WheelSet[], currentId?: string) => sets.fil
 
 export const tireChangeFields = (sets: WheelSet[]): Field<TireChange>[] => [
   { key: 'date', label: 'Datum', type: 'date', required: true },
-  { key: 'km', label: 'Kilometerstand', type: 'number', required: true },
-  { key: 'wheelSetId', label: 'Montierter Radsatz', type: 'select', options: sets.map((s) => ({ value: s.id, label: s.name })), required: true },
+  { key: 'action', label: 'Art (ohne Angabe: Montage)', type: 'select', options: ['Montage', 'Demontage'] },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'wheelSetId', label: 'Radsatz', type: 'select', options: sets.map((s) => ({ value: s.id, label: s.name })), required: true },
   { key: 'cost', label: 'Kosten (€)', type: 'number' },
   { key: 'workshop', label: 'Werkstatt' },
   { key: 'notes', label: 'Notizen', type: 'textarea' },
@@ -90,6 +102,8 @@ export const measurementFields = (sets: WheelSet[]): Field<TireMeasurement>[] =>
   { key: 'fr', label: 'Profil vorne rechts (mm)', type: 'number' },
   { key: 'rl', label: 'Profil hinten links (mm)', type: 'number' },
   { key: 'rr', label: 'Profil hinten rechts (mm)', type: 'number' },
+  { key: 'detailed', label: 'Innen, Mitte und außen einzeln messen', type: 'checkbox' },
+  ...WHEELS.flatMap((w) => ZONES.map(([z, zone]): Field<TireMeasurement> => ({ key: `${w}${z}`, label: `${WHEEL_LABEL[w]}, ${zone} (mm)`, type: 'number', show: (v) => Boolean(v.detailed) }))),
   { key: 'pressureFront', label: 'Druck vorne (bar)', type: 'number' },
   { key: 'pressureRear', label: 'Druck hinten (bar)', type: 'number' },
   { key: 'notes', label: 'Notizen', type: 'textarea' },

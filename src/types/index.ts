@@ -92,28 +92,48 @@ export interface WheelSet extends Base {
   offset?: string
   boltPattern?: string
   color?: string
+  rimMaker?: string
+  tireMaker?: string
   tireModel?: string
   tireSize?: string
   pressureFront?: number
   pressureRear?: number
   dot?: string
   storage?: string
+  condition?: string
+  boughtDate?: string
+  price?: number
+  /** Kaufpreis und Verkaufserlös zählen zu den Gesamtkosten. */
+  priceInCosts?: boolean
+  /** Durchschnittliches Profil beim ersten erfassten Einsatz. */
+  initialTread?: number
+  /** Kilometer, die der Satz vor der Erfassung schon gelaufen ist. */
+  initialKm?: number
   /** Gesetzt, sobald der Radsatz nicht mehr vorhanden ist. */
   soldDate?: string
   soldPrice?: number
+  /** Kilometerstand beim Abbau, falls der Satz bis zum Abgang montiert war. */
+  soldKm?: number
+  disposed?: boolean
   notes?: string
 }
 
 export interface TireChange extends Base {
   date: string
-  km: number
+  km?: number
+  /** Ohne Angabe: Montage. Sie beendet zugleich den Einsatz des vorherigen Satzes. */
+  action?: 'Montage' | 'Demontage'
   wheelSetId: string
   cost?: number
   workshop?: string
   notes?: string
 }
 
-export interface TireMeasurement extends Base {
+/** Einzelmessungen je Reifen: I innen, M Mitte, O außen. */
+export type TreadZones = { [K in `${'fl' | 'fr' | 'rl' | 'rr'}${'I' | 'M' | 'O'}`]?: number }
+
+export interface TireMeasurement extends Base, TreadZones {
+  detailed?: boolean
   date: string
   km?: number
   wheelSetId: string
@@ -170,4 +190,8 @@ export interface Settings extends Base {
   /** Eigene Reihenfolge der Kacheln im Dashboard. */
   statOrder?: string[]
   panelOrder?: string[]
+  hiddenTiles?: string[]
+  /** Persönliche Warnschwellen für die Profiltiefe in mm. */
+  treadSummer?: number
+  treadWinter?: number
 }

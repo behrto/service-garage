@@ -2,13 +2,15 @@ import { HU_ID } from '../lib/calc/hu'
 import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
+import { CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
 import { SortableGrid } from '../components/SortableGrid'
 import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
-import { useCosts, useData, useTaskStates } from '../hooks/useData'
+import { mileageText, mm, treadState } from '../components/WheelSetCard'
+import { visibleTiles } from '../lib/tileOrder'
+import { useCosts, useData, useTaskStates, useTires } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
 import { mileagePoints } from '../lib/calc/mileage'
@@ -46,6 +48,7 @@ export function Dashboard() {
   const { vehicle, settings } = data
   const states = useTaskStates()
   const costs = useCosts()
+  const mounted = Object.values(useTires()).find((t) => t.set.mounted && !t.set.soldDate)
   const [editKm, setEditKm] = useState(false)
 
   const of = (...status: TaskState['status'][]) => states.filter((s) => status.includes(s.status))
@@ -55,7 +58,7 @@ export function Dashboard() {
 
   const activities = [
     ...data.maintenance.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.title, kind: 'Wartung' })),
-    ...data.tireChanges.map((e) => ({ id: e.id, date: e.date, km: e.km, text: 'Reifenwechsel', kind: 'Reifen' })),
+    ...data.tireChanges.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.action === 'Demontage' ? 'Räder demontiert' : 'Reifenwechsel', kind: 'Reifen' })),
     ...data.brakes.map((e) => ({ id: e.id, date: e.date, km: e.km, text: `${e.action} ${e.part} ${e.axle}`, kind: 'Bremsen' })),
     ...data.care.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.type, kind: 'Pflege' })),
   ].sort((a, b) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 6)
@@ -122,14 +125,15 @@ export function Dashboard() {
         className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
         order={settings.statOrder}
         onReorder={(statOrder) => void patchSettings({ statOrder })}
-        tiles={{
+        tiles={visibleTiles({
           oil: <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />,
           next: <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />,
           overdue: <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />,
           year: <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />,
           total: <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={costs.missing ? `${costs.missing} Wartung(en) ohne Kostenangabe` : 'alle erfassten Ausgaben'} />,
           perKm: <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />,
-        }}
+          tires: mounted && <Stat label="Montierter Radsatz" icon={<CircleDot size={18} />} value={mounted.set.name} hint={<>{mileageText(mounted)}{mounted.wear.latest && ` · Profil ${mm(mounted.wear.latest.min)}`}{treadState(mounted)?.bad && <span className={`block ${treadState(mounted)!.color}`}>{treadState(mounted)!.text}</span>}</>} />,
+        }, settings.hiddenTiles)}
       />
 
       <SortableGrid

@@ -19,9 +19,9 @@ const schema = z.object({
     maintenance: rec({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
     attachments: rec({ entryId: str, name: str, mime: str, size: n, dataUrl: z.string().startsWith('data:') }),
     tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n) }),
-    wheelSets: rec({ name: str }),
-    tireChanges: rec({ date, km: n, wheelSetId: str, cost: opt(n) }),
-    measurements: rec({ date, wheelSetId: str }),
+    wheelSets: rec({ name: str, soldDate: opt(date), boughtDate: opt(date), price: opt(n), soldPrice: opt(n), initialKm: opt(n), initialTread: opt(n), soldKm: opt(n) }),
+    tireChanges: rec({ date, km: opt(n), wheelSetId: str, cost: opt(n), action: opt(z.enum(['Montage', 'Demontage'])) }),
+    measurements: rec({ date, wheelSetId: str, km: opt(n) }),
     brakes: rec({ date, axle: z.enum(['vorne', 'hinten']), part: z.enum(['Beläge', 'Scheiben']), action: z.enum(['Kontrolle', 'Wechsel']), cost: opt(n) }),
     care: rec({ type: str, date, cost: opt(n) }),
     expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str),
@@ -30,7 +30,7 @@ const schema = z.object({
       FIXED_CATEGORIES.some(c => c === e.category) && e.amount > 0 && z.iso.date().safeParse(e.date).success &&
       (!e.endDate || e.endDate >= e.date)
     )), 'Ungültiger Fixkostenplan'),
-    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str) }),
+    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n) }),
   }),
 })
 export type Backup = z.infer<typeof schema>

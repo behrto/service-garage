@@ -5,6 +5,7 @@ import { defaultSettings, defaultVehicle } from '../data/defaults'
 import { annualRate, mileagePoints } from '../lib/calc/mileage'
 import { today } from '../lib/format'
 import { collectCosts, summarize } from '../lib/calc/costs'
+import { setMileage, treadLimit, wear, wheelIntervals } from '../lib/calc/tires'
 import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
 
 type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
@@ -57,3 +58,15 @@ export function useCosts() {
   const items = collectCosts(data, asOf)
   return { missing, items, ...summarize(items, asOf, drivenKm), drivenKm }
 }
+
+/** Laufleistung und Verschleiß je Radsatz. */
+export function useTires() {
+  const { wheelSets, tireChanges, measurements, vehicle, settings } = useData()
+  const intervals = wheelIntervals(tireChanges, wheelSets, vehicle.currentKm)
+  return Object.fromEntries(wheelSets.map((set) => {
+    const mileage = setMileage(set, intervals)
+    const limit = treadLimit(set, settings)
+    return [set.id, { set, mileage, limit, wear: wear(set, measurements, mileage, limit) }]
+  }))
+}
+export type TireInfo = ReturnType<typeof useTires>[string]

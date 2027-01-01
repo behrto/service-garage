@@ -1,6 +1,6 @@
 import { today } from '../format'
 import { schedule } from './fixed'
-import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type TireChange } from '../../types'
+import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type TireChange, type WheelSet } from '../../types'
 
 export interface CostItem {
   date?: string
@@ -17,6 +17,7 @@ const SERVICE: CostCategory[] = ['Ölwechsel', 'Inspektionen', 'Reifen', 'Bremse
 export interface CostSources {
   maintenance: MaintenanceEntry[]
   tireChanges: TireChange[]
+  wheelSets?: WheelSet[]
   brakes: BrakeRecord[]
   care: CareEntry[]
   expenses: Expense[]
@@ -29,6 +30,10 @@ export function collectCosts(s: CostSources, asOf = today()): CostItem[] {
   }
   s.maintenance.forEach((e) => add(e.cost, e.date, FROM_MAINTENANCE[e.category], e.title))
   s.tireChanges.forEach((e) => add(e.cost, e.date, 'Reifen', 'Reifenwechsel'))
+  s.wheelSets?.filter((w) => w.priceInCosts).forEach((w) => {
+    add(w.price, w.boughtDate, 'Reifen', w.name)
+    if (w.soldDate && w.soldPrice) add(-w.soldPrice, w.soldDate, 'Reifen', `Verkauf ${w.name}`)
+  })
   s.brakes.forEach((e) => add(e.cost, e.date, 'Bremsen', `${e.part} ${e.axle}`))
   s.care.forEach((e) => add(e.cost, e.date, 'Fahrzeugpflege', e.type))
   for (const e of s.expenses) {
@@ -69,7 +74,7 @@ export function summarize(items: CostItem[], today: string, drivenKm?: number) {
     perYear: years.length ? sum(dated) / years.length : 0,
     perKm: drivenKm && drivenKm > 0 ? total / drivenKm : undefined,
     undated: items.length - dated.length,
-    byCategory: COST_CATEGORIES.map((c) => ({ label: c, amount: sum(items.filter((i) => i.category === c)) })).filter((c) => c.amount > 0),
+    byCategory: COST_CATEGORIES.map((c) => ({ label: c, amount: sum(items.filter((i) => i.category === c)) })).filter((c) => c.amount !== 0),
     months,
     years,
   }
