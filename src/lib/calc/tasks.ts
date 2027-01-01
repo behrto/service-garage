@@ -1,3 +1,4 @@
+import { HU_ID } from './hu'
 import type { MaintenanceEntry, RecurringTask } from '../../types'
 import { addDays, addMonths, daysBetween } from '../format'
 import { lastOilChange } from './oil'
@@ -43,7 +44,7 @@ export function evaluateTask(task: RecurringTask, ctx: Context): TaskState {
   const lastDate = oilIsNewer ? oil.date : task.lastDate
   const lastKm = oilIsNewer ? oil.km : task.lastKm
   const s: TaskState = { task, status: 'open', lastDate, lastKm }
-  if (task.once) {
+  if (task.once || task.id === HU_ID) {
     s.dueDate = s.latestDate = task.targetDate
     s.dueKm = s.latestKm = task.targetKm
     if (s.dueDate) s.daysLeft = daysBetween(ctx.today, s.dueDate)

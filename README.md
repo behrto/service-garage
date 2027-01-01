@@ -51,7 +51,9 @@ Unter **Kosten & Auswertungen → Versicherung & Kfz-Steuer** einen Zahlungsplan
 
 Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate setzen. Das Enddatum selbst zählt mit. Bearbeiten oder Löschen betrifft die gesamte Reihe einschließlich vergangener Raten. JSON sichert die Pläne. CSV und Excel führen sie unter **Fixkosten** separat von den Einzelausgaben auf.
 
-Noch geplant sind HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
+Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Hinweise erscheinen in der App, ohne Push-Nachrichten.
+
+Noch geplant sind Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
 
 ## Phase 3 – Erweiterungen (geplant)
 

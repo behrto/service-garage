@@ -1,5 +1,10 @@
 # Änderungen
 
+## Phase 2.3 – HU-Erinnerung
+
+- Dashboard und Aufgaben zeigen die Frist laut Prüfplakette mit einstellbarer Vorwarnzeit.
+- Nach bestandener HU lässt sich der nächste Termin direkt übernehmen oder ändern.
+
 ## Phase 2.2 – Versicherung und Kfz-Steuer
 
 - Zahlungspläne mit Startdatum, Rhythmus und optionalem Enddatum ergänzt.
