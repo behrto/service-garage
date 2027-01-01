@@ -11,10 +11,11 @@ import { collectCosts, summarize } from '../lib/calc/costs'
 import { setMileage, treadLimit, wear, wheelIntervals } from '../lib/calc/tires'
 import { incompleteCosts } from '../lib/calc/modifications'
 import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
+import { analyzeValue } from '../lib/calc/value'
 
 type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
 /** `attachments` sind nur die Metadaten der Dokumente, ohne Inhalte. */
-export type Data = Lists & { vehicle: Tables['vehicle']; vehicles?: Tables['vehicle'][]; settings: Tables['settings']; attachments?: Tables['attachments'][] }
+export type Data = Omit<Lists, 'valuations'> & { valuations?: Tables['valuations'][]; vehicle: Tables['vehicle']; vehicles?: Tables['vehicle'][]; settings: Tables['settings']; attachments?: Tables['attachments'][] }
 
 const alive = (r: { deletedAt?: string }) => !r.deletedAt
 
@@ -41,6 +42,7 @@ export async function loadData(wanted?: string) {
     care: await own('care'),
     expenses: await own('expenses'),
     modifications: await own('modifications'),
+    valuations: await own('valuations'),
     attachments: await own('attachments'),
   }
 }
@@ -94,6 +96,12 @@ export function useCosts() {
   const items = collectCosts(data, costsAsOf(data.vehicle, asOf))
   const missingMods = data.modifications.filter((m) => incompleteCosts(m, data)).length
   return { missing, missingMods, items, ...summarize(items, asOf, drivenKm), drivenKm }
+}
+
+/** Wertentwicklung des gewählten Fahrzeugs. */
+export function useValue() {
+  const data = useData()
+  return analyzeValue(data.vehicle, data.valuations ?? [], data, today())
 }
 
 /** Laufleistung und Verschleiß je Radsatz. */

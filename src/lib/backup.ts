@@ -36,6 +36,7 @@ const schema = z.object({
     vehicle: rec({
       currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date),
       name: opt(str), plate: opt(str), vin: opt(str), purchaseDate: opt(date), purchasePrice: opt(n), status: opt(z.enum(VEHICLE_STATUS)), soldDate: opt(date), soldPrice: opt(n), soldKm: opt(n),
+      listPrice: opt(n), valueBest: opt(n), valueReal: opt(n), valueWorst: opt(n), valueYears: opt(n),
     }),
     maintenance: own({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
     // Alte Dateien haben nur `entryId`, neuere `links`.
@@ -62,6 +63,8 @@ const schema = z.object({
       plannedDate: opt(date), purchaseDate: opt(date), installDate: opt(date), warrantyEnd: opt(date), checkDate: opt(date), registeredDate: opt(date), soldDate: opt(date), refundDate: opt(date),
       ...Object.fromEntries(APPROVALS.map(([key]) => [key, opt(z.enum(ANSWERS))])),
     }),
+    // Bewusst ohne „mindestens ein Betrag“: Nach dem Zusammenführen zweier Geräte darf kein Datensatz das ganze Backup unlesbar machen.
+    valuations: own({ date, km: opt(n), market: opt(n.min(0)), dealer: opt(n.min(0)), private: opt(n.min(0)), source: opt(str), notes: opt(str) }),
     settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n), activeVehicleId: opt(str), defaultVehicleId: opt(str), reminders: opt(reminders) }),
   }),
 })

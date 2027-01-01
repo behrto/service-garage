@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { migrateAttachment } from './calc/attachments'
 import { adoptRecord } from './calc/vehicles'
-import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, StoredFile, TireChange, TireMeasurement, Vehicle, WheelSet } from '../types'
+import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, StoredFile, TireChange, TireMeasurement, Valuation, Vehicle, WheelSet } from '../types'
 import { defaultSettings, defaultTasks, defaultVehicle } from '../data/defaults'
 import type { Meta } from './sync/cycle'
 import type { Conflict, Tracked } from './sync/engine'
@@ -18,11 +18,12 @@ export interface Tables {
   care: CareEntry
   expenses: Expense
   modifications: Modification
+  valuations: Valuation
   settings: Settings
 }
 export type TableName = keyof Tables
 
-export const TABLE_NAMES: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications', 'settings']
+export const TABLE_NAMES: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications', 'valuations', 'settings']
 
 /** Tabellen, deren Datensätze zu genau einem Fahrzeug gehören (`vehicleId`). */
 export const OWNED_TABLES = TABLE_NAMES.filter((t): t is Exclude<TableName, 'vehicle' | 'settings'> => t !== 'vehicle' && t !== 'settings')
@@ -48,19 +49,25 @@ db.version(3).stores({ attachments: 'id, *linkIds', files: 'id' }).upgrade(async
   for (const id of await tx.table('attachments').toCollection().primaryKeys()) await convertAttachment((name) => tx.table(name), id as string)
 })
 
+const V4_OWNED: TableName[] = ['maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications']
+
 // Version 4: mehrere Fahrzeuge. Alles Vorhandene, auch Gelöschtes, gehört dem ersten Fahrzeug.
 db.version(4).stores({
   ...Object.fromEntries(['maintenance', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications'].map((n) => [n, 'id, vehicleId'])),
   attachments: 'id, *linkIds, vehicleId',
 }).upgrade(async (tx) => {
-  for (const table of OWNED_TABLES) await tx.table(table).toCollection().modify((r) => adoptRecord(table, r))
+  // Feste Liste: Später hinzugekommene Tabellen gibt es in dieser Version noch nicht.
+  for (const table of V4_OWNED) await tx.table(table).toCollection().modify((r) => adoptRecord(table, r))
 })
 
 // Version 5: nur neue Tabellen für den Abgleich, vorhandene Daten bleiben unberührt.
 db.version(5).stores({ syncMeta: 'id', syncRecords: 'key', syncConflicts: 'key' })
 
+// Version 6: nur die neue Tabelle für Bewertungen.
+db.version(6).stores({ valuations: 'id, vehicleId' })
+
 /** Höchste Version, die dieser Stand kennt. Mit jeder neuen `db.version` mitziehen. */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 /**
  * Dexie öffnet auch eine Datenbank einer neueren App-Version. Damit alter Code nicht darauf

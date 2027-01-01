@@ -61,6 +61,15 @@ Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate 
 
 Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Push-Nachrichten gibt es nicht (siehe [Erinnerungen](#erinnerungen-und-kalender)).
 
+## Fahrzeugwert
+
+Unter **Fahrzeugwert** (mobil unter **Mehr**) trägst du ein, was dein Fahrzeug nach eigener Schätzung, Angebot oder Gutachten wert ist. Die App ermittelt keine Marktpreise. Für die Auswertung braucht sie Kaufpreis und Kaufdatum aus den Fahrzeugdaten, für Werte je Kilometer auch den Kilometerstand bei Übernahme und bei der Bewertung.
+
+- Alle Kennzahlen gelten vom Kauf bis zur letzten Bewertung, beim verkauften Fahrzeug bis zum Verkauf. Die Wertkurve nutzt nur den Marktwert. Bewertungen vor dem Kauf oder in der Zukunft zählen nicht.
+- Werte je Monat gibt es ab 30 Tagen, je Jahr ab 365 Tagen (ein Jahr = 365 Tage), je Kilometer ab 100 km.
+- Wirtschaftliche Kosten sind laufende Ausgaben plus Wertverlust. Zahlungen (Kaufpreis plus Ausgaben minus Verkaufspreis) stehen getrennt daneben. Finanzierungsraten kennt die App nicht; als Ausgabe erfasste Tilgung würde doppelt zählen.
+- Szenarien schreiben die letzte Bewertung mit deinen Prozentsätzen fort. Sie sind Annahmen, keine Vorhersage.
+
 ## Mehrere Fahrzeuge
 
 Unter **Garage** (mobil unter **Mehr**) lassen sich weitere Fahrzeuge anlegen. Ab zwei Fahrzeugen erscheint die Auswahl in der Navigation. Alle Seiten, Aufgaben, Dokumente und Exporte beziehen sich auf das gewählte Fahrzeug; die Akzentfarbe, Warnschwellen und Kachelreihenfolge gelten für alle. Beim Start gilt das Standardfahrzeug, sonst das zuletzt gewählte.

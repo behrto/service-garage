@@ -100,8 +100,31 @@ Kein zentrales Backend: Die App soll auch von Familie und Freunden genutzt werde
 
 ## 3.4 Fahrzeugwert
 
-- Tabelle `valuations`, nur eigene Eingaben, keine automatischen Marktpreise.
-- Wirtschaftliche Kosten = laufende Ausgaben + Wertverlust. Kaufpreis und Finanzierungsraten gehen nicht zusätzlich ein. Zahlungen und wirtschaftliche Kosten getrennt zeigen.
+**Daten:** Tabelle `valuations` (Dexie-Version 6, Index `id, vehicleId`, `SCHEMA_VERSION` mitziehen), Typ `Valuation`: `date`, `km`, `market` (geschätzter Marktwert), `dealer` (Händlerankauf), `private` (Privatverkauf), `source`, `notes`. Mindestens einer der drei Beträge, alle ≥ 0.
+Am Fahrzeug optional: `listPrice` sowie flach `valueBest`, `valueReal`, `valueWorst` (jährliche Änderung in %) und `valueYears`. Flach, damit der Abgleich feldweise zusammenführen kann. Kaufdatum, Kaufpreis und Kilometerstand bei Übernahme gibt es schon und werden nicht doppelt geführt.
+`FORMAT` des Abgleichs bleibt 1: Ältere Stände halten bei einer unbekannten Tabelle bereits an (`NewerFormat`) und schreiben nichts.
+
+**Werte:** nur eigene Eingaben, keine Marktpreise und keine voreingestellten Prozentsätze. Die Wertkurve nutzt ausschließlich `market`; Händler- und Privatpreis stehen als eigene Angaben daneben und werden nie vermischt. Bewertungen in der Zukunft oder vor dem Kauf zählen nicht. Beim verkauften Fahrzeug ist der Verkaufspreis der Endwert.
+
+**Rechnung** (`lib/calc/value.ts`), immer für denselben Zeitraum vom Kauf bis zur letzten Bewertung (nicht bis heute):
+- Wertverlust = Kaufpreis − Wert. Ein negatives Ergebnis heißt „Wertzuwachs“. Der Listenpreis ist nur ein Vergleich, nie die Basis.
+- Je Monat ab 30 Tagen, je Jahr und durchschnittliche jährliche Entwicklung in % ab 365 Tagen, je Kilometer ab 100 km. Darunter keine Zahl, sondern der Grund.
+- Wirtschaftliche Kosten = laufende Ausgaben im Zeitraum (`collectCosts`) + Wertverlust. Der Kaufpreis geht nicht zusätzlich ein.
+- Zahlungen = Kaufpreis + laufende Ausgaben − Verkaufspreis, getrennt gezeigt und nie mit dem Wertverlust addiert.
+- Finanzierungsraten kennt die App nicht; Hinweis, dass als Ausgabe erfasste Tilgung doppelt zählen würde (Zinsen nicht).
+- Ausgaben ohne Datum oder fehlende Beträge: Ergebnis als „mindestens“ kennzeichnen. Fehlt Kaufpreis oder Bewertung, sagt die Seite, was fehlt.
+
+**Szenarien:** optimistisch, realistisch, pessimistisch mit eigenem Prozentsatz und 1–10 Jahren: Wert × (1 + p)^Jahre ab der letzten Bewertung. Die bisherige eigene Entwicklung wird nur als Vorschlag auf Knopfdruck übernommen. Immer als Annahme beschriftet, gestrichelt dargestellt.
+
+**Oberfläche:** Seite „Fahrzeugwert“ (`#/wert`, lazy, bei „Kosten“). Diagramme: Wert im Zeitverlauf samt Szenarien, kumulierter Wertverlust, Wertverlust gegen Laufleistung, Betriebskosten gegen Wertverlust, monatliche Gesamtkosten (Wertverlust zwischen zwei Bewertungen gleichmäßig nach Tagen verteilt und so beschriftet). Ein Diagramm erscheint erst, wenn genug Punkte da sind.
+Optionale Kacheln, nur bei vorhandener Bewertung: Fahrzeugwert, Wertverlust, Gesamtkosten inklusive Wertverlust, effektive Kosten pro Kilometer.
+Zu berücksichtigen: Backup, Import, automatische Sicherung, Abgleich samt Konfliktanzeige, CSV/Excel, Löschen und Umbenennen von Fahrzeugen, Trennung mehrerer Fahrzeuge.
+
+Abweichungen bei der Umsetzung:
+- Die Backup-Prüfung verlangt nicht „mindestens einen Betrag“ (nur `save()`): Nach dem Zusammenführen zweier Geräte darf kein Datensatz das ganze Backup unlesbar machen.
+- Die Druckansicht enthält weder Bewertungen noch Annahmen oder Listenpreis, weil sie an Kaufinteressenten gehen kann (Auswahl folgt in 3.5).
+- Die Umstellung auf Dexie-Version 4 nutzt jetzt eine feste Tabellenliste; mit `OWNED_TABLES` wäre sie an der neuen Tabelle gescheitert.
+- Das Diagramm der monatlichen Kosten zeigt höchstens die letzten 24 Monate.
 
 ## 3.5 Verkaufsbericht
 

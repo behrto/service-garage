@@ -15,11 +15,13 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
 
 - [x] 3.2 Mehrere Fahrzeuge
 - [x] 3.1 Synchronisierung über den eigenen Cloud-Speicher (Google Drive und Abgleichdatei)
-  - [ ] OAuth-Client anlegen und Repository-Variable setzen ([docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md))
-  - [ ] Mit echtem Google-Konto und echten Geräten (iPhone, Safari, Android) prüfen
+  - [x] OAuth-Client anlegen und Repository-Variable setzen ([docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md))
+  - [x] Zwei echte Geräte mit echtem Google-Konto verbinden
+  - [ ] Dokumente, Konflikte und längere Nutzung auf iPhone (Safari) und Android prüfen
   - [ ] Kontaktangaben des Betreibers in der Datenschutzerklärung ergänzen
 - [x] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport (in Chromium und Playwright-WebKit geprüft)
   - [ ] Auf echtem iPhone, iPad und Android prüfen: Installation, Offline-Start, Aktualisierung, Systemhinweise
   - [ ] Kalenderdatei in Apple Kalender und Google Kalender importieren, auch ein zweites Mal
-- [ ] 3.4 Fahrzeugwert und Wertentwicklung
+- [x] 3.4 Fahrzeugwert und Wertentwicklung (in Chromium und Playwright-WebKit geprüft)
+  - [ ] Auf echtem iPhone und Android prüfen, auch die Eingabe negativer Prozentsätze
 - [ ] 3.5 Verkaufsbericht als PDF

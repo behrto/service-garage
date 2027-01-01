@@ -17,8 +17,8 @@ export default function MileageChart({ points }: { points: KmPoint[] }) {
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={data} margin={{ top: 8, right: 12 }}>
           <CartesianGrid stroke="#2a2e37" vertical={false} />
-          <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={month} minTickGap={24} {...axis} />
-          <YAxis {...axis} width={55} tickFormatter={(v: number) => fmtNum(v)} />
+          <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={month} minTickGap={24} tickMargin={8} {...axis} />
+          <YAxis {...axis} width={64} tickFormatter={(v: number) => fmtNum(v)} />
           <Tooltip
             contentStyle={{ background: '#1c1f26', border: '1px solid #2a2e37', borderRadius: 8, color: '#f4f4f5' }}
             itemStyle={{ color: '#f4f4f5' }}

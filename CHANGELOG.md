@@ -1,5 +1,13 @@
 # Änderungen
 
+## Phase 3.4 – Fahrzeugwert und Wertentwicklung
+
+- Neue Seite „Fahrzeugwert“ mit eigenen Bewertungen (Marktwert, Händlerankauf, Privatverkauf). Die App kennt keine Marktpreise und gibt keine Prozentsätze vor.
+- Wertverlust oder Wertzuwachs je Monat, Jahr und Kilometer, wirtschaftliche Kosten und Zahlungen getrennt, fünf Diagramme und drei Szenarien als gekennzeichnete Annahmen.
+- Neue optionale Angaben am Fahrzeug: Listenpreis und die Annahmen der Szenarien. Vier optionale Dashboard-Kacheln.
+- Backup, Abgleich samt Konfliktanzeige, CSV und Excel enthalten die neuen Angaben. Die Druckansicht lässt Bewertungen, Annahmen und Listenpreis weg.
+- Datenmodell: Datenbank-Version 6 mit der Tabelle `valuations`. Backup bleibt Version 1, Abgleichformat bleibt 1. Ältere App-Stände halten den Abgleich an, sobald er Bewertungen enthält. Ein neues Backup nicht in einen älteren Stand einspielen: Dort gehen die Bewertungen verloren.
+
 ## Phase 3.3 – Offline-App, Erinnerungen und Kalenderexport
 
 - Die App startet nach dem ersten Laden auch offline. Neue Versionen werden erst nach „Jetzt aktualisieren“ übernommen; bloßes Neuladen genügt nicht mehr. Offene Formulare verhindern die Aktualisierung.

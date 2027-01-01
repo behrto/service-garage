@@ -4,11 +4,12 @@
  */
 import { liveQuery } from 'dexie'
 import { convertAttachment, db, OWNED_TABLES, TABLE_NAMES, type TableName, type Tables } from './db'
-import type { Attachment, Base, DocMeta, FileLink, LinkTable, Modification, RecurringTask, TireChange, Vehicle, WheelSet } from '../types'
+import type { Attachment, Base, DocMeta, FileLink, LinkTable, Modification, RecurringTask, TireChange, Valuation, Vehicle, WheelSet } from '../types'
 import { linkIdsOf } from './calc/attachments'
 import { DOC_META_KEYS } from './calc/documents'
 import { detectType, dataUrlBytes, mimeOf } from './files'
 import { addKm } from './calc/mileage'
+import { scenarioProblem, valuationProblem } from './calc/value'
 import { isPlanned, safeLink, syncModTasks, taskIds } from './calc/modifications'
 import { changeProblem, mountedByChanges, sortChanges } from './calc/tires'
 import { today } from './format'
@@ -85,6 +86,10 @@ export async function save<K extends TableName>(table: K, draft: Draft<Tables[K]
     if (interval && date && endDate && endDate < date) throw new Error('Das Enddatum liegt vor der ersten Fälligkeit.')
   }
   if (table === 'modifications') checkModification(draft as unknown as Modification)
+  if (table === 'valuations') {
+    const problem = valuationProblem(draft as unknown as Valuation)
+    if (problem) throw new Error(problem)
+  }
   const id = draft.id ?? crypto.randomUUID()
   // Gleich beim Aufruf festhalten: Ein späterer Wechsel ändert das Ziel nicht.
   const target = shownVehicle()
@@ -111,6 +116,8 @@ export async function save<K extends TableName>(table: K, draft: Draft<Tables[K]
     if (table === 'wheelSets') await checkRetired(record as unknown as WheelSet, old as WheelSet | undefined)
     if (table === 'vehicle') {
       const { currentKm, kmDate } = draft as Partial<Vehicle>
+      const problem = scenarioProblem(draft as Partial<Vehicle>, old as Vehicle | undefined)
+      if (problem) throw new Error(problem)
       Object.assign(record, { kmLog: logKm(old as Vehicle | undefined, currentKm, kmDate) })
     }
     if (table === 'modifications') {
@@ -126,7 +133,9 @@ export async function save<K extends TableName>(table: K, draft: Draft<Tables[K]
     const { km, date } = mod
       ? { km: mod.installDate && !isPlanned(mod) ? mod.km : undefined, date: mod.installDate }
       : (draft as { km?: number; date?: string })
-    if (table !== 'vehicle' && km !== undefined) {
+    // Eine Bewertung in der Zukunft sagt nichts über den heutigen Stand.
+    const future = table === 'valuations' && date !== undefined && date > today()
+    if (table !== 'vehicle' && km !== undefined && !future) {
       const v = await db.vehicle.get(vehicleId)
       if (v && km > (v.currentKm ?? 0)) await db.vehicle.update(vehicleId, { currentKm: km, kmDate: date, kmLog: logKm(v, km, date), updatedAt: now() })
     }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { brakeFields, careFields, documentFields, expenseFields, fixedFields, maintenanceFields, measurementFields, modificationFields, soldFields, soldVehicleFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, type Field } from '../fields'
+import { brakeFields, careFields, documentFields, expenseFields, fixedFields, maintenanceFields, measurementFields, modificationFields, soldFields, scenarioFields, soldVehicleFields, taskFields, tireChangeFields, valuationFields, vehicleFields, wheelSetFields, type Field } from '../fields'
 import { vehicleLabel } from '../../lib/calc/vehicles'
 import { fmtDate } from '../../lib/format'
 import { canKeepBoth, content, idOf, keyOf, resolveConflict, type ConflictView, type Overview, type Rec } from '../../lib/sync/service'
@@ -8,11 +8,11 @@ import type { ReminderKind, ReminderRule, ReminderSettings, Vehicle } from '../.
 
 const TABLE_LABEL: Record<string, string> = {
   vehicle: 'Fahrzeug', maintenance: 'Wartung', attachments: 'Dokument', tasks: 'Aufgabe', wheelSets: 'Radsatz', tireChanges: 'Reifenwechsel',
-  measurements: 'Reifenmessung', brakes: 'Bremsen', care: 'Fahrzeugpflege', expenses: 'Ausgabe', modifications: 'Umbau', settings: 'Einstellungen',
+  measurements: 'Reifenmessung', brakes: 'Bremsen', care: 'Fahrzeugpflege', expenses: 'Ausgabe', modifications: 'Umbau', valuations: 'Bewertung', settings: 'Einstellungen',
 }
 
 const FIELDS: Record<string, Field<never>[]> = {
-  vehicle: [...vehicleFields, ...soldVehicleFields], maintenance: maintenanceFields, tasks: taskFields, wheelSets: [...wheelSetFields, ...soldFields],
+  vehicle: [...vehicleFields, ...soldVehicleFields, ...scenarioFields], valuations: valuationFields, maintenance: maintenanceFields, tasks: taskFields, wheelSets: [...wheelSetFields, ...soldFields],
   tireChanges: tireChangeFields([]), measurements: measurementFields([]), brakes: brakeFields, care: careFields, expenses: [...fixedFields, ...expenseFields],
   modifications: modificationFields([]), attachments: documentFields,
 } as unknown as Record<string, Field<never>[]>
@@ -62,6 +62,7 @@ function title(c: ConflictView, records: Records) {
   const data = (c.mine.data ?? c.others.find((o) => o.data)?.data) as Record<string, unknown> | undefined
   const name = c.table === 'vehicle' && data ? vehicleLabel(data as unknown as Vehicle)
     : c.table === 'expenses' && data ? `${data.category}, ${fmtDate(String(data.date))}`
+    : c.table === 'valuations' && data ? fmtDate(String(data.date))
     : c.table === 'tireChanges' || c.table === 'measurements' ? `${nameOf('wheelSets', String(data?.wheelSetId), records)}, ${fmtDate(String(data?.date))}`
       : String(data?.title ?? data?.name ?? data?.type ?? data?.category ?? (data?.part ? `${data.part} ${data.axle}` : ''))
   return `${TABLE_LABEL[c.table] ?? c.table}: ${name || idOf(c.key)}`

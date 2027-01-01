@@ -26,7 +26,7 @@ export function Report() {
         <input type="checkbox" className="size-4 shrink-0 accent-(--accent)" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
         Kennzeichen und FIN mit ausgeben
       </label>
-      {sheets(data, { sensitive }).filter((s) => s.rows.length).map((s) => (
+      {sheets(data, { sensitive, valuation: false }).filter((s) => s.rows.length).map((s) => (
         <section key={s.name} className="mb-6">
           <h2 className="mb-2 text-lg font-semibold">{s.name}</h2>
           <div className="space-y-2">

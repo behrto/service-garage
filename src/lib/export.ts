@@ -1,5 +1,5 @@
 import type { Field } from '../features/fields'
-import { documentFields, fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, soldVehicleFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
+import { documentFields, fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, soldVehicleFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields, scenarioFields, valuationFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
 import { createBackup, missingFiles } from './backup'
 import { modCosts } from './calc/modifications'
@@ -17,7 +17,7 @@ export interface Sheet {
 }
 
 /** Tabellen des angezeigten Fahrzeugs. `sensitive` nimmt Kennzeichen und FIN mit. */
-export function sheets(d: Data, { sensitive = false } = {}): Sheet[] {
+export function sheets(d: Data, { sensitive = false, valuation = true } = {}): Sheet[] {
   const s = <T extends object>(name: string, columns: Field<T>[], rows: T[]) => ({ name, columns: columns as unknown as Field[], rows })
   const intervals = wheelIntervals(d.tireChanges, d.wheelSets, d.vehicle.currentKm)
   const wheels = d.wheelSets.map((w) => {
@@ -30,9 +30,10 @@ export function sheets(d: Data, { sensitive = false } = {}): Sheet[] {
     return { ...a, title: v.title, category: v.category, docDate: v.date, uploaded: a.createdAt.slice(0, 10), fileType: docType(a.mime), linkedTo: v.links.map((l) => l.label).join(', ') }
   })
   const mods = d.modifications.map((m) => ({ ...m, total: modCosts(m, d).total }))
-  return [
+  const all = [
     s('Fahrzeugdaten', [
-      ...vehicleFields.filter((f) => sensitive || !f.sensitive),
+      ...vehicleFields.filter((f) => (sensitive || !f.sensitive) && (valuation || f.key !== 'listPrice')),
+      ...(valuation ? scenarioFields : []),
       ...(d.vehicle.status ? [{ key: 'status' as const, label: 'Status', options: VEHICLE_STATUS }, ...soldVehicleFields] : []),
     ], [d.vehicle]),
     s('Wartung', maintenanceFields, d.maintenance),
@@ -50,7 +51,10 @@ export function sheets(d: Data, { sensitive = false } = {}): Sheet[] {
       { key: 'name', label: 'Dateiname' }, { key: 'fileType', label: 'Typ' }, { key: 'size', label: 'Größe (Byte)', type: 'number' },
       { key: 'uploaded', label: 'Hochgeladen am', type: 'date' }, { key: 'linkedTo', label: 'Verknüpft mit' },
     ], documents),
+    s('Bewertungen', valuationFields, [...(d.valuations ?? [])].sort((a, b) => a.date.localeCompare(b.date))),
   ]
+  // Die Druckansicht kann an Kaufinteressenten gehen: Bewertungen und Annahmen bleiben draußen.
+  return valuation ? all : all.filter((x) => x.name !== 'Bewertungen')
 }
 
 export function cell(row: object, f: Field): string | number {
