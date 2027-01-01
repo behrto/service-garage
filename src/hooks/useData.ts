@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext } from 'react'
 import { db, type TableName, type Tables } from '../lib/db'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
+import { annualRate, mileagePoints } from '../lib/calc/mileage'
 import { today } from '../lib/format'
 import { collectCosts, summarize } from '../lib/calc/costs'
 import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
@@ -39,7 +40,12 @@ export function useData() {
 
 export function useTaskStates() {
   const { tasks, vehicle, settings, maintenance } = useData()
-  return evaluateTasks(tasks, { today: today(), currentKm: vehicle.currentKm, annualKm: vehicle.annualKm, soonKm: settings.soonKm, soonDays: settings.soonDays, maintenance })
+  const rate = annualRate(mileagePoints([
+    { date: vehicle.handoverDate, km: vehicle.handoverKm },
+    ...maintenance, ...(vehicle.kmLog ?? []),
+    { date: vehicle.kmDate, km: vehicle.currentKm },
+  ]).filter(p => p.date <= today()))
+  return evaluateTasks(tasks, { today: today(), currentKm: vehicle.currentKm, annualKm: rate ?? vehicle.annualKm, soonKm: settings.soonKm, soonDays: settings.soonDays, maintenance })
 }
 
 export function useCosts() {

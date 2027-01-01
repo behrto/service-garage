@@ -43,21 +43,30 @@ export function evaluateTask(task: RecurringTask, ctx: Context): TaskState {
   const lastDate = oilIsNewer ? oil.date : task.lastDate
   const lastKm = oilIsNewer ? oil.km : task.lastKm
   const s: TaskState = { task, status: 'open', lastDate, lastKm }
-  if (!task.kmMin && !task.months) return s
+  if (task.once) {
+    s.dueDate = s.latestDate = task.targetDate
+    s.dueKm = s.latestKm = task.targetKm
+    if (s.dueDate) s.daysLeft = daysBetween(ctx.today, s.dueDate)
+    if (s.dueKm !== undefined && ctx.currentKm !== undefined) s.kmLeft = s.dueKm - ctx.currentKm
+    if (!s.dueDate && s.dueKm === undefined) return s
+  } else if (!task.kmMin && !task.months) return s
 
-  if (task.kmMin && lastKm !== undefined) {
+  if (!task.once && task.kmMin && lastKm !== undefined) {
     s.dueKm = lastKm + task.kmMin
     s.latestKm = lastKm + (task.kmMax ?? task.kmMin)
     if (ctx.currentKm !== undefined) s.kmLeft = s.dueKm - ctx.currentKm
   }
-  if (task.months && lastDate) {
+  if (!task.once && task.months && lastDate) {
     s.dueDate = addMonths(lastDate, task.months)
     s.latestDate = addMonths(lastDate, task.monthsMax ?? task.months)
     s.daysLeft = daysBetween(ctx.today, s.dueDate)
   }
   if (s.dueKm === undefined && s.dueDate === undefined) return { ...s, status: 'never' }
 
-  if (s.kmLeft !== undefined && ctx.annualKm) s.forecast = addDays(ctx.today, Math.max(0, Math.round((s.kmLeft / ctx.annualKm) * 365)))
+  if (s.kmLeft !== undefined && s.kmLeft > 0 && ctx.annualKm && ctx.annualKm > 0) {
+    const days = Math.round(s.kmLeft * 365 / ctx.annualKm)
+    if (days < 36500) s.forecast = addDays(ctx.today, days)
+  }
 
   // Bei kurzen Intervallen wird die Vorwarnzeit verkürzt.
   const soonKm = Math.min(ctx.soonKm, (task.kmMin ?? Infinity) * 0.2)
@@ -74,7 +83,7 @@ const ORDER: TaskStatus[] = ['overdue', 'soon', 'never', 'ok', 'open']
 const urgency = (s: TaskState) => Math.min(s.daysLeft ?? Infinity, s.forecast && s.kmLeft !== undefined ? s.kmLeft / 50 : Infinity)
 
 export const evaluateTasks = (tasks: RecurringTask[], ctx: Context) =>
-  tasks.map((t) => evaluateTask(t, ctx)).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || urgency(a) - urgency(b))
+  tasks.filter(t => !t.once || !t.lastDate).map((t) => evaluateTask(t, ctx)).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || urgency(a) - urgency(b))
 
 const GEARBOX_TITLES = ['Getriebe-Service', 'DSG-Service']
 

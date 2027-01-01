@@ -2,6 +2,7 @@ import type { TaskState } from '../lib/calc/tasks'
 import { fmtDate, fmtKm, fmtNum } from '../lib/format'
 
 export function intervalText({ task }: TaskState) {
+  if (task.once) return 'Einmalig'
   const range = (a: number, b?: number) => (b && b !== a ? `${fmtNum(a)}–${fmtNum(b)}` : fmtNum(a))
   const parts = [
     task.kmMin && `alle ${range(task.kmMin, task.kmMax)} km`,
@@ -25,11 +26,12 @@ function kmLeftText({ kmLeft = 0, dueKm = 0, latestKm }: TaskState) {
 }
 
 export function dueText(s: TaskState) {
-  if (s.status === 'open') return 'Intervall noch nicht eingetragen'
+  if (s.status === 'open') return s.task.once ? 'Ohne Termin' : 'Intervall noch nicht eingetragen'
   if (s.status === 'never') return 'Noch keine Durchführung dokumentiert'
   const parts: string[] = []
   if (s.kmLeft !== undefined) parts.push(kmLeftText(s))
   else if (s.dueKm !== undefined) parts.push(`bei ${dueKmText(s)}`)
   if (s.daysLeft !== undefined) parts.push(s.daysLeft >= 0 ? `in ${s.daysLeft} Tagen (${fmtDate(s.dueDate)})` : `seit ${-s.daysLeft} Tagen fällig`)
+  if (s.forecast && (!s.dueDate || s.forecast < s.dueDate)) parts.push(`voraussichtlich ${fmtDate(s.forecast)}`)
   return parts.join(' · ')
 }

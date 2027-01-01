@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+import { subscribe, snapshot } from '../lib/autoBackup'
 import { CalendarClock, CarFront, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -67,14 +69,15 @@ export function Dashboard() {
   ])
 
   const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0
-  const backupDue = hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
+  const auto = useSyncExternalStore(subscribe, snapshot)
+  const backupDue = !auto.active && hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
 
   return (
     <>
       <PageHeader title="Dashboard" />
       {backupDue && (
         <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-400/40">
-          <p className="text-sm">{settings.lastBackup ? `Letztes Backup am ${fmtDate(settings.lastBackup)}.` : 'Du hast noch kein Backup erstellt.'} Deine Daten liegen nur in diesem Browser.</p>
+          <p className="text-sm">{settings.lastBackup ? `Letzter manueller Export am ${fmtDate(settings.lastBackup)}.` : 'Noch kein manueller Export.'} Sichere deine Daten regelmäßig außerhalb des Browsers.</p>
           <button className="btn" onClick={downloadBackup}>Backup jetzt speichern</button>
         </div>
       )}

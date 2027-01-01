@@ -63,3 +63,10 @@ dialog[open]::backdrop { animation: fade-in 220ms ease-out; }
   .card { background: white; border-color: #ccc; box-shadow: none; break-inside: avoid; }
   .text-muted { color: #555 !important; }
 }
+
+@media screen and (max-width: 640px) {
+  main { padding-top: max(1rem, env(safe-area-inset-top)); padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+  input:not([type=checkbox]), select, textarea { font-size: 16px; min-width: 0; max-width: 100%; }
+  .btn, nav a, nav button { min-height: 44px; }
+  .card { min-width: 0; overflow-wrap: anywhere; }
+}

@@ -18,7 +18,7 @@ const schema = z.object({
     vehicle: rec({ currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date) }),
     maintenance: rec({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
     attachments: rec({ entryId: str, name: str, mime: str, size: n, dataUrl: z.string().startsWith('data:') }),
-    tasks: rec({ title: str, category: str, priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n) }),
+    tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n) }),
     wheelSets: rec({ name: str }),
     tireChanges: rec({ date, km: n, wheelSetId: str, cost: opt(n) }),
     measurements: rec({ date, wheelSetId: str }),
@@ -48,7 +48,8 @@ export function parseBackup(text: string): Backup {
 }
 
 export async function createBackup() {
-  const data = Object.fromEntries(await Promise.all(TABLE_NAMES.map(async (t) => [t, await db.table(t).toArray()])))
+  const data = await db.transaction('r', TABLE_NAMES.map(t => db.table(t)), async () =>
+    Object.fromEntries(await Promise.all(TABLE_NAMES.map(async t => [t, await db.table(t).toArray()]))))
   return { app: 'service-garage', version: 1, exportedAt: new Date().toISOString(), data } as unknown as Backup
 }
 
@@ -65,10 +66,11 @@ export async function restoreBackup(backup: Backup) {
   })
 }
 
-export async function importFile(file: File): Promise<boolean> {
+export async function importFile(file: File, beforeRestore?: () => void): Promise<boolean> {
   const backup = parseBackup(await file.text())
   const when = new Date(backup.exportedAt).toLocaleDateString('de-DE')
   if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.`)) return false
+  beforeRestore?.()
   await restoreBackup(backup)
   return true
 }

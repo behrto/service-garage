@@ -64,6 +64,9 @@ export interface Attachment extends Base {
 export type Priority = 'hoch' | 'mittel' | 'niedrig'
 
 export interface RecurringTask extends Base {
+  once?: boolean
+  targetDate?: string
+  targetKm?: number
   title: string
   category: string
   kmMin?: number

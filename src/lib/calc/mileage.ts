@@ -1,3 +1,5 @@
+import { daysBetween } from '../format'
+
 export interface KmPoint {
   date: string
   km: number
@@ -14,4 +16,14 @@ export function mileagePoints(entries: { date?: string; km?: number }[]): KmPoin
     if (date && km !== undefined) byDay.set(date, Math.max(km, byDay.get(date) ?? 0))
   }
   return [...byDay].map(([date, km]) => ({ date, km })).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Mindestens ein Monat Messzeit, maximal das letzte Jahr. */
+export function annualRate(points: KmPoint[]) {
+  const end = points.at(-1)
+  if (!end) return
+  const start = points.find(p => daysBetween(p.date, end.date) <= 365)
+  if (!start || end.km <= start.km) return
+  const days = daysBetween(start.date, end.date)
+  if (days >= 30) return Math.round((end.km - start.km) * 365 / days)
 }
