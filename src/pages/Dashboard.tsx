@@ -2,7 +2,7 @@ import { isActive } from '../lib/calc/vehicles'
 import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { Bell, CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, Hammer, TriangleAlert, Wrench } from 'lucide-react'
+import { Bell, CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, Hammer, TrendingDown, TriangleAlert, Wrench } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
@@ -11,7 +11,7 @@ import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
 import { mileageText, mm, treadState } from '../components/WheelSetCard'
 import { isPlanned, modStats } from '../lib/calc/modifications'
 import { visibleTiles } from '../lib/tileOrder'
-import { useCosts, useData, useTaskStates, useTires } from '../hooks/useData'
+import { useCosts, useData, useTaskStates, useTires, useValue } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -20,10 +20,11 @@ import { loadReminderData } from '../lib/notify'
 import { deviceState, subscribeDevice } from '../lib/reminderStore'
 import { mileagePoints } from '../lib/calc/mileage'
 import { AnimatedValue } from '../components/motion'
-import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
+import { daysBetween, fmtDate, fmtEur, fmtKm, fmtNum, today } from '../lib/format'
 import { patchSettings, save } from '../lib/repo'
 import { dueKmText, dueText } from './taskText'
 import { vehicleFields } from '../features/fields'
+import { lossLabel, uncertainty } from '../lib/calc/value'
 
 // Die Diagrammbibliothek wird erst bei Bedarf geladen.
 const MileageChart = lazy(() => import('../components/MileageChart'))
@@ -56,6 +57,11 @@ export function Dashboard() {
   const current = isActive(vehicle)
   const states = current ? allStates : []
   const costs = useCosts()
+  const value = useValue()
+  // Die Wert-Kacheln erscheinen erst mit einer zählenden Bewertung.
+  const rated = value.valuations.length > 0
+  const unsure = value.costs ? uncertainty(value.costs) : ''
+  const toValue = (text: string) => <><Link to="/wert" className="underline">Fahrzeugwert</Link> · {text}</>
   const mounted = Object.values(useTires()).find((t) => t.set.mounted && !t.set.soldDate)
   const mods = modStats(data, today(), settings.soonDays)
   const [editKm, setEditKm] = useState(false)
@@ -88,6 +94,7 @@ export function Dashboard() {
     ...(vehicle.kmLog ?? []),
     { date: vehicle.kmDate, km: vehicle.currentKm },
     ...data.maintenance, ...data.tireChanges, ...data.measurements, ...data.brakes, ...data.care, ...data.expenses,
+    ...(data.valuations ?? []),
     ...data.modifications.filter((m) => !isPlanned(m)).map((m) => ({ date: m.installDate, km: m.km })),
     ...data.tasks.map((t) => ({ date: t.lastDate, km: t.lastKm })),
   ])
@@ -154,6 +161,10 @@ export function Dashboard() {
           tires: mounted && <Stat label="Montierter Radsatz" icon={<CircleDot size={18} />} value={mounted.set.name} hint={<>{mileageText(mounted)}{mounted.wear.latest && ` · Profil ${mm(mounted.wear.latest.min)}`}{treadState(mounted)?.bad && <span className={`block ${treadState(mounted)!.color}`}>{treadState(mounted)!.text}</span>}</>} />,
           mods: data.modifications.length > 0 && <Stat label="Umbauten & Zubehör" icon={<Hammer size={18} />} value={`${mods.installed} verbaut`} hint={<><Link to="/umbauten" className="underline">{mods.openRegistrations} offene Eintragung(en)</Link>{mods.planned > 0 && ` · ${mods.plannedIncomplete ? 'mind. ' : ''}${fmtEur(mods.plannedSum)} geplant`}</>} />,
           reminders: due.length > 0 && <Stat label="Erinnerungen" icon={<Bell size={18} />} value={`${due.length} anstehend`} hint={<><Link to="/erinnerungen" className="underline">Alle Fahrzeuge ansehen</Link>{late > 0 && ` · ${late} überfällig`}</>} />,
+          value: rated && value.end && <Stat label={value.sold ? 'Verkaufspreis' : 'Fahrzeugwert'} icon={<TrendingDown size={18} />} value={fmtEur(value.end.value)} hint={toValue(`Stand ${fmtDate(value.end.date)}`)} />,
+          loss: rated && <Stat label={lossLabel(value.loss)} icon={<TrendingDown size={18} />} value={value.loss === undefined ? '–' : fmtEur(Math.abs(value.loss))} hint={toValue(value.loss === undefined ? 'Kaufpreis fehlt' : value.start ? `Kauf bis ${fmtDate(value.end!.date)}` : 'gegenüber dem Kaufpreis')} />,
+          economic: rated && <Stat label="Kosten inkl. Wertverlust" icon={<Euro size={18} />} value={value.costs?.economic === undefined ? '–' : `${unsure}${fmtEur(value.costs.economic)}`} hint={toValue(value.costs?.economic === undefined ? `${value.missing.join(', ') || 'Angaben'} fehlt` : `Kauf bis ${fmtDate(value.end!.date)}`)} />,
+          effectiveKm: rated && <Stat label="Effektiv pro km" icon={<Euro size={18} />} value={value.costs?.perKm.value === undefined ? '–' : `${unsure}${fmtNum(value.costs.perKm.value * 100)} ct`} hint={toValue(value.costs?.perKm.value !== undefined ? 'inkl. Wertverlust' : value.costs?.perKm.reason ?? `${value.missing.join(', ') || 'Angaben'} fehlt`)} />,
         }, settings.hiddenTiles)}
       />
 

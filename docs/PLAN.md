@@ -120,6 +120,12 @@ Am Fahrzeug optional: `listPrice` sowie flach `valueBest`, `valueReal`, `valueWo
 Optionale Kacheln, nur bei vorhandener Bewertung: Fahrzeugwert, Wertverlust, Gesamtkosten inklusive Wertverlust, effektive Kosten pro Kilometer.
 Zu berücksichtigen: Backup, Import, automatische Sicherung, Abgleich samt Konfliktanzeige, CSV/Excel, Löschen und Umbenennen von Fahrzeugen, Trennung mehrerer Fahrzeuge.
 
+Abweichungen bei der Umsetzung:
+- Die Backup-Prüfung verlangt nicht „mindestens einen Betrag“ (nur `save()`): Nach dem Zusammenführen zweier Geräte darf kein Datensatz das ganze Backup unlesbar machen.
+- Die Druckansicht enthält weder Bewertungen noch Annahmen oder Listenpreis, weil sie an Kaufinteressenten gehen kann (Auswahl folgt in 3.5).
+- Die Umstellung auf Dexie-Version 4 nutzt jetzt eine feste Tabellenliste; mit `OWNED_TABLES` wäre sie an der neuen Tabelle gescheitert.
+- Das Diagramm der monatlichen Kosten zeigt höchstens die letzten 24 Monate.
+
 ## 3.5 Verkaufsbericht
 
 - Ausbau von `Report.tsx` und der Druckansicht, kein PDF-Paket. Auswahl der Inhalte über eine Erlaubnisliste: Neue Felder sind ausgeblendet, bis sie freigegeben werden.

@@ -56,6 +56,14 @@ export interface Vehicle extends Base {
   annualKm?: number
   consumption?: number
   drivingProfile?: string
+  /** Neupreis laut Liste, nur zum Vergleich mit dem Wert. */
+  listPrice?: number
+  /** Eigene Annahmen je Szenario: jährliche Wertänderung in %. Flach, damit der Abgleich feldweise zusammenführt. */
+  valueBest?: number
+  valueReal?: number
+  valueWorst?: number
+  /** Zeitraum der Szenarien in Jahren (1–10). */
+  valueYears?: number
 }
 
 export interface MaintenanceEntry extends Owned {
@@ -241,6 +249,18 @@ export interface Expense extends Owned {
   fill?: 'Voll' | 'Teil'
   station?: string
   fuelType?: string
+  notes?: string
+}
+
+/** Eigene Bewertung zu einem Stichtag. Mindestens einer der drei Beträge ist angegeben. */
+export interface Valuation extends Owned {
+  date: string
+  km?: number
+  /** Geschätzter Marktwert. Nur er fließt in die Wertkurve ein. */
+  market?: number
+  dealer?: number
+  private?: number
+  source?: string
   notes?: string
 }
 

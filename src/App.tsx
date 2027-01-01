@@ -29,6 +29,7 @@ const Documents = lazy(() => import('./pages/Documents'))
 const GaragePage = lazy(() => import('./pages/Garage'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Reminders = lazy(() => import('./pages/Reminders'))
+const VehicleValue = lazy(() => import('./pages/VehicleValue'))
 
 /** Öffnet erst die Datenbank. Scheitert die Umstellung, bleiben die Daten unverändert und lassen sich sichern. */
 export function App() {
@@ -88,6 +89,7 @@ function Garage() {
                 <Route path="umbauten" element={<Modifications />} />
                 <Route path="dokumente" element={<Documents />} />
                 <Route path="kosten" element={<Costs />} />
+                <Route path="wert" element={<VehicleValue />} />
                 <Route path="erinnerungen" element={<Reminders />} />
                 <Route path="fahrzeug" element={<VehiclePage />} />
                 <Route path="garage" element={<GaragePage />} />

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { Bell, CarFront, Fuel, CircleDot, FileText, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet, Warehouse } from 'lucide-react'
+import { Bell, CarFront, Fuel, CircleDot, FileText, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, TrendingDown, Wallet, Warehouse } from 'lucide-react'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -21,6 +21,7 @@ const NAV = [
   { to: '/umbauten', label: 'Umbauten & Zubehör', short: 'Umbauten', icon: Hammer },
   { to: '/dokumente', label: 'Dokumente', short: 'Dokumente', icon: FileText },
   { to: '/kosten', label: 'Kosten & Auswertungen', short: 'Kosten', icon: Wallet },
+  { to: '/wert', label: 'Fahrzeugwert', short: 'Wert', icon: TrendingDown },
   { to: '/erinnerungen', label: 'Erinnerungen', short: 'Erinnerungen', icon: Bell },
   { to: '/fahrzeug', label: 'Fahrzeugdaten', short: 'Fahrzeug', icon: CarFront },
   { to: '/garage', label: 'Garage', short: 'Garage', icon: Warehouse },

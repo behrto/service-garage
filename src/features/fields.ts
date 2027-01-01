@@ -1,7 +1,7 @@
 /** Feldbeschreibungen: eine Quelle für Formulare, CSV und Excel. */
 import { fmtDate, fmtEur } from '../lib/format'
 import { WHEEL_LABEL, WHEELS, ZONES } from '../lib/calc/tires'
-import { DOC_CATEGORIES, FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, type DocMeta, type Modification, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Vehicle, type WheelSet } from '../types'
+import { DOC_CATEGORIES, FIXED_CATEGORIES, INTERVALS, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, type DocMeta, type Modification, type BrakeRecord, type CareEntry, type Expense, type MaintenanceEntry, type RecurringTask, type TireChange, type TireMeasurement, type Valuation, type Vehicle, type WheelSet } from '../types'
 
 export interface Field<T = object> {
   key: keyof T & string
@@ -175,6 +175,7 @@ export const vehicleFields: Field<Vehicle>[] = [
   { key: 'vin', label: 'Fahrzeug-Identifizierungsnummer (FIN)', sensitive: true },
   { key: 'purchaseDate', label: 'Kaufdatum', type: 'date' },
   { key: 'purchasePrice', label: 'Kaufpreis (€) – zählt nicht zu den laufenden Kosten', type: 'number' },
+  { key: 'listPrice', label: 'Listenpreis neu (€) – nur zum Vergleich', type: 'number' },
   { key: 'handoverDate', label: 'Fahrzeugübernahme', type: 'date' },
   { key: 'handoverKm', label: 'km-Stand bei Übernahme', type: 'number' },
   { key: 'engine', label: 'Motor' },
@@ -196,6 +197,24 @@ export const soldVehicleFields: Field<Vehicle>[] = [
   { key: 'soldDate', label: 'Verkauft am', type: 'date', required: true },
   { key: 'soldPrice', label: 'Verkaufspreis (€) – zählt nicht zu den laufenden Kosten', type: 'number' },
   { key: 'soldKm', label: 'Kilometerstand beim Verkauf', type: 'number' },
+]
+
+export const valuationFields: Field<Valuation>[] = [
+  { key: 'date', label: 'Datum der Bewertung', type: 'date', required: true },
+  { key: 'km', label: 'Kilometerstand', type: 'number' },
+  { key: 'market', label: 'Geschätzter Marktwert (€) – bildet die Wertkurve', type: 'number' },
+  { key: 'dealer', label: 'Händlerankauf (€)', type: 'number' },
+  { key: 'private', label: 'Privatverkauf (€)', type: 'number' },
+  { key: 'source', label: 'Quelle', placeholder: 'z. B. eigene Schätzung, Angebot, Gutachten' },
+  { key: 'notes', label: 'Notizen', type: 'textarea' },
+]
+
+/** Eigene Annahmen für die Szenarien; gespeichert am Fahrzeug. */
+export const scenarioFields: Field<Vehicle>[] = [
+  { key: 'valueBest', label: 'Optimistisch: Änderung in % pro Jahr', type: 'number', min: -100, placeholder: 'Verlust mit Minuszeichen' },
+  { key: 'valueReal', label: 'Realistisch: Änderung in % pro Jahr', type: 'number', min: -100, placeholder: 'Verlust mit Minuszeichen' },
+  { key: 'valueWorst', label: 'Pessimistisch: Änderung in % pro Jahr', type: 'number', min: -100, placeholder: 'Verlust mit Minuszeichen' },
+  { key: 'valueYears', label: 'Zeitraum in Jahren (1–10)', type: 'number', min: 1, required: true },
 ]
 
 /** Ausgaben und Wartungen, die sich mit einem Umbau verknüpfen lassen (ohne Zahlungspläne). */

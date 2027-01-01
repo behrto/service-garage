@@ -49,6 +49,7 @@ const stored = (table: string, id: string) => store.rows(table).get(id) as Row
 /** Das Nötigste, damit `save` den Datensatz annimmt. */
 const DRAFTS: Record<string, object> = {
   tireChanges: { date: '2026-01-02', wheelSetId: '' },
+  valuations: { date: '2026-01-02', market: 1 },
   modifications: { title: 'x', status: 'Gekauft', category: 'Sonstiges', linkedIds: [] },
 }
 
@@ -121,5 +122,19 @@ describe('Trennung der Fahrzeuge', () => {
     expect([stored('vehicle', 'b').currentKm, stored('vehicle', 'vehicle').currentKm]).toEqual([1200, 90000])
     const id = await save('modifications', { title: 'Teil', status: 'Verbaut', category: 'Sonstiges', linkedIds: [], regRequired: 'Ja' })
     expect(stored('tasks', `mod-${id}-eintragung`).vehicleId).toBe('b')
+  })
+})
+
+describe('Bewertungen speichern', () => {
+  it('verlangt einen Betrag und übernimmt den Kilometerstand nur bis heute', async () => {
+    await expect(save('valuations', { date: '2026-01-01', km: 5 })).rejects.toThrow('mindestens einen Wert')
+    await save('valuations', { date: '2999-01-01', km: 99000, market: 1 })
+    expect(stored('vehicle', 'vehicle').currentKm).toBeUndefined()
+    await save('valuations', { date: '2026-01-01', km: 5000, market: 1 })
+    expect(stored('vehicle', 'vehicle').currentKm).toBe(5000)
+  })
+
+  it('lehnt unmögliche Annahmen am Fahrzeug ab', async () => {
+    await expect(save('vehicle', { ...base('vehicle'), valueReal: -150 } as never)).rejects.toThrow('100')
   })
 })
