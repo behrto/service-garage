@@ -24,7 +24,7 @@ const schema = z.object({
     measurements: rec({ date, wheelSetId: str }),
     brakes: rec({ date, axle: z.enum(['vorne', 'hinten']), part: z.enum(['Beläge', 'Scheiben']), action: z.enum(['Kontrolle', 'Wechsel']), cost: opt(n) }),
     care: rec({ type: str, date, cost: opt(n) }),
-    expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n }),
+    expenses: rec({ category: z.enum(COST_CATEGORIES), date, amount: n, km: opt(n), liters: opt(n), fill: opt(z.enum(['Voll', 'Teil'])), station: opt(str), fuelType: opt(str) }),
     settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str) }),
   }),
 })

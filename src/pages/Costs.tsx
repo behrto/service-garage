@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { fuelStats } from '../lib/calc/fuel'
 import { Crud } from '../components/Crud'
 import { Details, Empty, PageHeader, Stat } from '../components/ui'
 import { expenseFields } from '../features/fields'
@@ -36,6 +37,7 @@ const bars = (data: object[]) => (
 export default function Costs() {
   const { expenses, vehicle } = useData()
   const c = useCosts()
+  const measured = fuelStats(expenses).consumption
   return (
     <>
       <PageHeader title="Kosten & Auswertungen" subtitle="Berechnet aus Wartung, Reifen, Bremsen, Pflege und Ausgaben" />
@@ -47,7 +49,7 @@ export default function Costs() {
         <Stat label="Ø pro Jahr" value={fmtEur(c.perYear)} />
         <Stat label="Pro km" value={c.perKm === undefined || !c.items.length ? '–' : `${fmtNum(c.perKm * 100)} ct`} hint={`Basis: ${fmtKm(c.drivenKm)}`} />
         <Stat label="Wartung" value={fmtEur(c.service)} />
-        <Stat label="Kraftstoff" value={fmtEur(c.fuel)} hint={vehicle.consumption ? `Ø ${fmtNum(vehicle.consumption)} l/100 km` : undefined} />
+        <Stat label="Kraftstoff" value={fmtEur(c.fuel)} hint={measured !== undefined ? `Tankbuch · Ø ${fmtNum(measured)} l/100 km` : vehicle.consumption ? `Ø ${fmtNum(vehicle.consumption)} l/100 km` : undefined} />
       </div>
       {c.missing > 0 && <p className="mb-3 text-sm text-muted">{c.missing} Wartungseintrag/-einträge ohne Kostenangabe – die Summen sind entsprechend unvollständig.</p>}
       {c.undated > 0 && <p className="mb-3 text-sm text-muted">{c.undated} Kostenposten ohne Datum zählen zur Gesamtsumme, erscheinen aber nicht im Zeitverlauf.</p>}

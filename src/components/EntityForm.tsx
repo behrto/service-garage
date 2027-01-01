@@ -70,7 +70,7 @@ export function EntityForm<T extends object>({ fields, initial, onSubmit, submit
               </select>
             ) : (
               <>
-                <input {...common} type={f.type ?? 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.type === 'number' ? 0 : undefined}
+                <input {...common} type={f.type ?? 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.type === 'number' ? f.min ?? 0 : undefined}
                   placeholder={f.placeholder} list={f.suggestions ? `${id}-list` : undefined} onChange={(e) => set(f.key, e.target.value)} />
                 {f.suggestions && <datalist id={`${id}-list`}>{f.suggestions.map((s) => <option key={s} value={s} />)}</datalist>}
               </>

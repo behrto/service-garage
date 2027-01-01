@@ -8,6 +8,7 @@ export interface Field<T = object> {
   options?: readonly (string | { value: string; label: string })[]
   suggestions?: readonly string[]
   required?: boolean
+  min?: number
   placeholder?: string
   show?: (values: Record<string, unknown>) => boolean
 }
@@ -117,14 +118,23 @@ export const careFields: Field<CareEntry>[] = [
   { key: 'notes', label: 'Notizen', type: 'textarea' },
 ]
 
+const isFuel = (v: Record<string, unknown>) => v.category === 'Kraftstoff'
+
 export const expenseFields: Field<Expense>[] = [
   { key: 'category', label: 'Kategorie', type: 'select', options: COST_CATEGORIES, required: true },
   { key: 'date', label: 'Datum', type: 'date', required: true },
   { key: 'amount', label: 'Betrag (€)', type: 'number', required: true },
   { key: 'km', label: 'Kilometerstand', type: 'number' },
-  { key: 'liters', label: 'Getankte Liter', type: 'number', show: (v) => v.category === 'Kraftstoff' },
+  { key: 'liters', label: 'Getankte Liter', type: 'number', min: 0.001, show: isFuel },
+  { key: 'fill', label: 'Tankfüllung', type: 'select', options: ['Voll', 'Teil'], show: isFuel },
+  { key: 'fuelType', label: 'Kraftstoffart', suggestions: ['Super E5', 'Super E10', 'Super Plus', 'Diesel'], show: isFuel },
+  { key: 'station', label: 'Tankstelle', show: isFuel },
   { key: 'notes', label: 'Notizen', type: 'textarea' },
 ]
+
+export const fuelFields: Field<Expense>[] = expenseFields
+  .filter(f => f.key !== 'category')
+  .map(f => ({ ...f, show: undefined, required: f.required || ['km', 'liters', 'fill'].includes(f.key) }))
 
 export const vehicleFields: Field<Vehicle>[] = [
   { key: 'make', label: 'Hersteller' },

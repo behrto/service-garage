@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { DataContext, useLoadData } from './hooks/useData'
 import { applyAccent } from './lib/theme'
+import { Fuel } from './pages/Fuel'
 import { Care } from './pages/Care'
 import { Dashboard } from './pages/Dashboard'
 import { Maintenance } from './pages/Maintenance'
@@ -37,6 +38,7 @@ export function App() {
                 <Route path="wartung" element={<Maintenance />} />
                 <Route path="aufgaben" element={<Tasks />} />
                 <Route path="reifen" element={<TiresBrakes />} />
+                <Route path="tankbuch" element={<Fuel />} />
                 <Route path="pflege" element={<Care />} />
                 <Route path="kosten" element={<Costs />} />
                 <Route path="fahrzeug" element={<VehiclePage />} />

@@ -151,6 +151,9 @@ export interface Expense extends Base {
   amount: number
   km?: number
   liters?: number
+  fill?: 'Voll' | 'Teil'
+  station?: string
+  fuelType?: string
   notes?: string
 }
 

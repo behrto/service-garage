@@ -41,9 +41,13 @@ Alle Fotos werden als **ein** Scan-PDF (Schatten ausgeglichen, benannt nach Maß
 - **km aktualisieren** auf dem Dashboard pflegt den Verlauf. Für die Prognose nutzt die App den Kilometerzuwachs über mindestens 30 Tage innerhalb eines Jahres vor dem letzten Messpunkt. Sonst gilt die eingetragene Jahresfahrleistung. Aktuelle Kilometerstände verbessern die Schätzung.
 - Auf dem iPhone in Safari über **Teilen → Zum Home-Bildschirm** hinzufügen. Die App hat ein eigenes Symbol und öffnet sich im eigenen Fenster. Zum Laden ist Internet erforderlich. Vor dem Wechsel manuell sichern und bei leerem Datenbestand importieren.
 
-## Phase 2 – Fahrzeugmanagement (geplant)
+## Phase 2 – Fahrzeugmanagement
 
-Tankbuch und Verbrauch, Versicherung und Steuer, HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
+Unter **Tankbuch** (mobil unter **Mehr**) Datum, Kilometerstand, Liter, Betrag und Füllung erfassen. Der erste volle Tank setzt den Startpunkt. Die nächste Volltankung schließt die Strecke ab. Alle dazwischen getankten Liter und Kosten einschließlich der abschließenden Tankung zählen für diese Strecke. Der Durchschnitt gewichtet nach gefahrenen Kilometern. Fehlende Tankstopps können die Werte verfälschen.
+
+Das Tankbuch zeigt dieselben Kraftstoffausgaben wie die Kostenübersicht. Alte Einträge bei Bedarf ergänzen. JSON-Backups und das Tabellenblatt **Ausgaben** enthalten die neuen Angaben.
+
+Noch geplant sind Versicherung und Steuer, HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
 
 ## Phase 3 – Erweiterungen (geplant)
 
