@@ -6,6 +6,7 @@ import { annualRate, mileagePoints } from '../lib/calc/mileage'
 import { today } from '../lib/format'
 import { collectCosts, summarize } from '../lib/calc/costs'
 import { setMileage, treadLimit, wear, wheelIntervals } from '../lib/calc/tires'
+import { incompleteCosts } from '../lib/calc/modifications'
 import { evaluateTasks, gearboxTitle } from '../lib/calc/tasks'
 
 type Lists = { [K in Exclude<TableName, 'vehicle' | 'settings' | 'attachments'>]: Tables[K][] }
@@ -27,6 +28,7 @@ export function useLoadData(): Data | undefined {
       brakes: await alive(db.brakes.toArray()),
       care: await alive(db.care.toArray()),
       expenses: await alive(db.expenses.toArray()),
+      modifications: await alive(db.modifications.toArray()),
     }
   })
 }
@@ -56,7 +58,8 @@ export function useCosts() {
   const missing = data.maintenance.filter((e) => e.cost === undefined).length
   const asOf = today()
   const items = collectCosts(data, asOf)
-  return { missing, items, ...summarize(items, asOf, drivenKm), drivenKm }
+  const missingMods = data.modifications.filter((m) => incompleteCosts(m, data)).length
+  return { missing, missingMods, items, ...summarize(items, asOf, drivenKm), drivenKm }
 }
 
 /** Laufleistung und Verschleiß je Radsatz. */

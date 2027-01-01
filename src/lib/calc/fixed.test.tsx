@@ -9,7 +9,7 @@ import Costs from '../../pages/Costs'
 import type { Expense } from '../../types'
 
 const plan: Expense = { id: '1', createdAt: '', updatedAt: '', category: 'Versicherung', date: '2024-01-31', interval: 'monatlich', amount: 50 }
-const data = { maintenance: [], tireChanges: [], care: [], brakes: [], expenses: [plan], vehicle: {}, wheelSets: [], measurements: [], tasks: [] } as unknown as Data
+const data = { maintenance: [], tireChanges: [], care: [], brakes: [], expenses: [plan], vehicle: {}, wheelSets: [], measurements: [], tasks: [], modifications: [] } as unknown as Data
 
 it('behält den Monatstag nach Februar und schließt den letzten Tag ein', () => {
   expect(schedule(plan, '2024-01-01')).toMatchObject({ dates: [], next: plan.date })

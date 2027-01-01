@@ -1,6 +1,7 @@
 import { today } from '../format'
 import { schedule } from './fixed'
-import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type TireChange, type WheelSet } from '../../types'
+import { modCostItems } from './modifications'
+import { COST_CATEGORIES, type BrakeRecord, type CareEntry, type CostCategory, type Expense, type MaintenanceCategory, type MaintenanceEntry, type Modification, type TireChange, type WheelSet } from '../../types'
 
 export interface CostItem {
   date?: string
@@ -21,6 +22,7 @@ export interface CostSources {
   brakes: BrakeRecord[]
   care: CareEntry[]
   expenses: Expense[]
+  modifications?: Modification[]
 }
 
 export function collectCosts(s: CostSources, asOf = today()): CostItem[] {
@@ -40,6 +42,7 @@ export function collectCosts(s: CostSources, asOf = today()): CostItem[] {
     const dates = e.interval ? schedule(e, asOf).dates : [e.date]
     for (const date of dates) add(e.amount, date, e.category, e.notes || e.category)
   }
+  s.modifications?.forEach((m) => items.push(...modCostItems(m, s)))
   return items
 }
 

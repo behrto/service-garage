@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { db, TABLE_NAMES, type TableName } from './db'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
-import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES } from '../types'
+import { INTERVALS, FIXED_CATEGORIES, COST_CATEGORIES, MAINTENANCE_CATEGORIES, ANSWERS, APPROVALS, MOD_CATEGORIES, MOD_STATUS, PHOTO_STAGES } from '../types'
+import { safeLink } from './calc/modifications'
 
 const base = { id: z.string().min(1), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().optional() }
 const rec = <T extends z.ZodRawShape>(shape: T) => z.array(z.looseObject({ ...base, ...shape })).default([])
@@ -17,8 +18,8 @@ const schema = z.object({
   data: z.object({
     vehicle: rec({ currentKm: opt(n), handoverKm: opt(n), annualKm: opt(n), kmDate: opt(date) }),
     maintenance: rec({ title: str, category: z.enum(MAINTENANCE_CATEGORIES), date: opt(date), km: opt(n), cost: opt(n) }),
-    attachments: rec({ entryId: str, name: str, mime: str, size: n, dataUrl: z.string().startsWith('data:') }),
-    tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n) }),
+    attachments: rec({ entryId: str, name: str, mime: str, size: n, dataUrl: z.string().startsWith('data:'), kind: opt(z.literal('photo')), stage: opt(z.enum(PHOTO_STAGES)) }),
+    tasks: rec({ title: str, category: str, once: opt(z.boolean()), targetDate: opt(date), targetKm: opt(n), priority: z.enum(['hoch', 'mittel', 'niedrig']), kmMin: opt(n), kmMax: opt(n), months: opt(n), monthsMax: opt(n), lastDate: opt(date), lastKm: opt(n), sourceId: opt(str), autoTitle: opt(str), autoDate: opt(date), autoRemoved: opt(z.boolean()) }),
     wheelSets: rec({ name: str, soldDate: opt(date), boughtDate: opt(date), price: opt(n), soldPrice: opt(n), initialKm: opt(n), initialTread: opt(n), soldKm: opt(n) }),
     tireChanges: rec({ date, km: opt(n), wheelSetId: str, cost: opt(n), action: opt(z.enum(['Montage', 'Demontage'])) }),
     measurements: rec({ date, wheelSetId: str, km: opt(n) }),
@@ -30,6 +31,12 @@ const schema = z.object({
       FIXED_CATEGORIES.some(c => c === e.category) && e.amount > 0 && z.iso.date().safeParse(e.date).success &&
       (!e.endDate || e.endDate >= e.date)
     )), 'Ungültiger Fixkostenplan'),
+    modifications: rec({
+      title: str, category: z.enum(MOD_CATEGORIES), status: z.enum(MOD_STATUS), linkedIds: z.array(str).default([]), noAutoTasks: opt(z.boolean()),
+      link: opt(str.transform(safeLink)), km: opt(n), price: opt(n), installCost: opt(n), otherCost: opt(n), soldPrice: opt(n), refund: opt(n),
+      plannedDate: opt(date), purchaseDate: opt(date), installDate: opt(date), warrantyEnd: opt(date), checkDate: opt(date), registeredDate: opt(date), soldDate: opt(date), refundDate: opt(date),
+      ...Object.fromEntries(APPROVALS.map(([key]) => [key, opt(z.enum(ANSWERS))])),
+    }),
     settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n) }),
   }),
 })

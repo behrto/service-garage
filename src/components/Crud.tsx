@@ -21,7 +21,7 @@ export const confirmRemove = (table: TableName, id: string, name: string) => {
 }
 
 /** Liste mit Anlegen, Bearbeiten und Löschen für eine Tabelle. */
-export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, empty, onSaved, noAdd, collapsible, actions, toolbarTarget }: {
+export function Crud<K extends TableName>({ table, items, fields, noun, template, title, render, summary, empty, onSaved, noAdd, collapsible, actions, toolbarTarget }: {
   table: K
   items: Tables[K][]
   fields: Field<Tables[K]>[] | ((item: Partial<Tables[K]>) => Field<Tables[K]>[])
@@ -29,6 +29,8 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
   template?: () => Partial<Tables[K]>
   title: (item: Tables[K]) => string
   render: (item: Tables[K]) => ReactNode
+  /** Kurzangaben, die auch zugeklappt sichtbar sind. */
+  summary?: (item: Tables[K]) => ReactNode
   empty: string
   onSaved?: (item: Draft<Tables[K]>) => unknown
   /** Für reine Ablagelisten ohne Anlegen-Knopf. */
@@ -67,6 +69,7 @@ export function Crud<K extends TableName>({ table, items, fields, noun, template
               </h3>
               <RecordActions onEdit={() => setEditing(item)} onDelete={() => confirmRemove(table, item.id, title(item))} />
             </div>
+            {summary?.(item)}
             {(!collapsible || open.includes(item.id)) && render(item)}
           </li>
         ))}

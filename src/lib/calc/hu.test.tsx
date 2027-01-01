@@ -31,7 +31,7 @@ it('erhält HU und Folgefrist im Aufgaben-Backup', () => {
   const json = JSON.stringify({ app: 'service-garage', version: 1, exportedAt: '', data: { tasks: [task] } })
   expect(parseBackup(json).data.tasks).toEqual([task])
 })
-const data: Data = { vehicle: defaultVehicle(), settings: defaultSettings(), maintenance: [], tasks: [task], expenses: [], tireChanges: [], measurements: [], wheelSets: [], brakes: [], care: [] }
+const data: Data = { vehicle: defaultVehicle(), settings: defaultSettings(), maintenance: [], tasks: [task], expenses: [], tireChanges: [], measurements: [], wheelSets: [], brakes: [], care: [], modifications: [] }
 it('zeigt den HU-Termin auf Dashboard und Aufgabenseite', () => {
   for (const Page of [Dashboard, Tasks]) {
     const html = renderToStaticMarkup(<MemoryRouter><DataContext.Provider value={data}><Page /></DataContext.Provider></MemoryRouter>)

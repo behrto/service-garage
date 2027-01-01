@@ -2,13 +2,14 @@ import { HU_ID } from '../lib/calc/hu'
 import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, TriangleAlert, Wrench } from 'lucide-react'
+import { CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, Hammer, TriangleAlert, Wrench } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
 import { SortableGrid } from '../components/SortableGrid'
 import { Empty, Modal, PageHeader, Stat, StatusBadge } from '../components/ui'
 import { mileageText, mm, treadState } from '../components/WheelSetCard'
+import { isPlanned, modStats } from '../lib/calc/modifications'
 import { visibleTiles } from '../lib/tileOrder'
 import { useCosts, useData, useTaskStates, useTires } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
@@ -49,11 +50,13 @@ export function Dashboard() {
   const states = useTaskStates()
   const costs = useCosts()
   const mounted = Object.values(useTires()).find((t) => t.set.mounted && !t.set.soldDate)
+  const mods = modStats(data, today(), settings.soonDays)
   const [editKm, setEditKm] = useState(false)
 
   const of = (...status: TaskState['status'][]) => states.filter((s) => status.includes(s.status))
   const oil = states.find((s) => s.task.linkOil)
-  const next = states.find((s) => s.dueKm !== undefined || s.dueDate !== undefined)
+  // Aufgaben aus Umbauten (z. B. Garantieablauf) sind keine Wartung.
+  const next = states.find((s) => !s.task.sourceId && (s.dueKm !== undefined || s.dueDate !== undefined))
   const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ')
 
   const activities = [
@@ -61,6 +64,10 @@ export function Dashboard() {
     ...data.tireChanges.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.action === 'Demontage' ? 'Räder demontiert' : 'Reifenwechsel', kind: 'Reifen' })),
     ...data.brakes.map((e) => ({ id: e.id, date: e.date, km: e.km, text: `${e.action} ${e.part} ${e.axle}`, kind: 'Bremsen' })),
     ...data.care.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.type, kind: 'Pflege' })),
+    ...data.modifications.flatMap((m) => {
+      const date = m.installDate ?? m.purchaseDate
+      return date && !isPlanned(m) ? [{ id: m.id, date, km: m.installDate ? m.km : undefined, text: m.title, kind: 'Umbau' }] : []
+    }),
   ].sort((a, b) => (b.km ?? -1) - (a.km ?? -1) || (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 6)
 
   const kmPoints = mileagePoints([
@@ -70,10 +77,11 @@ export function Dashboard() {
     ...(vehicle.kmLog ?? []),
     { date: vehicle.kmDate, km: vehicle.currentKm },
     ...data.maintenance, ...data.tireChanges, ...data.measurements, ...data.brakes, ...data.care, ...data.expenses,
+    ...data.modifications.filter((m) => !isPlanned(m)).map((m) => ({ date: m.installDate, km: m.km })),
     ...data.tasks.map((t) => ({ date: t.lastDate, km: t.lastKm })),
   ])
 
-  const hasData = data.maintenance.length + data.expenses.length + data.care.length > 0 || data.tasks.some(t => t.id === HU_ID)
+  const hasData = data.maintenance.length + data.expenses.length + data.care.length + data.modifications.length > 0 || data.tasks.some(t => t.id === HU_ID)
   const auto = useSyncExternalStore(subscribe, snapshot, snapshot)
   const backupDue = !auto.active && hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
 
@@ -130,9 +138,10 @@ export function Dashboard() {
           next: <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />,
           overdue: <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />,
           year: <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />,
-          total: <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={costs.missing ? `${costs.missing} Wartung(en) ohne Kostenangabe` : 'alle erfassten Ausgaben'} />,
+          total: <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={[costs.missing && `${costs.missing} Wartung(en) ohne Kostenangabe`, costs.missingMods && `${costs.missingMods} Umbau(ten) mit fehlenden Beträgen`].filter(Boolean).join(' · ') || 'alle erfassten Ausgaben'} />,
           perKm: <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />,
           tires: mounted && <Stat label="Montierter Radsatz" icon={<CircleDot size={18} />} value={mounted.set.name} hint={<>{mileageText(mounted)}{mounted.wear.latest && ` · Profil ${mm(mounted.wear.latest.min)}`}{treadState(mounted)?.bad && <span className={`block ${treadState(mounted)!.color}`}>{treadState(mounted)!.text}</span>}</>} />,
+          mods: data.modifications.length > 0 && <Stat label="Umbauten & Zubehör" icon={<Hammer size={18} />} value={`${mods.installed} verbaut`} hint={<><Link to="/umbauten" className="underline">{mods.openRegistrations} offene Eintragung(en)</Link>{mods.planned > 0 && ` · ${mods.plannedIncomplete ? 'mind. ' : ''}${fmtEur(mods.plannedSum)} geplant`}</>} />,
         }, settings.hiddenTiles)}
       />
 

@@ -1,6 +1,7 @@
 # Service Garage
 
-- Jedes Feature auf einem eigenen Branch entwickeln und per Pull Request prüfen.
+- Jedes Feature auf einem eigenen Branch entwickeln, prüfen und mit `git merge --no-ff` in main übernehmen. Pull Requests sind nicht nötig.
+- Architektur und Datenmodell kommender Phasen stehen in docs/PLAN.md.
 - Bestehendes Design und mobile Navigation beibehalten.
 - Fahrzeugdaten lokal halten. Keine persönlichen Beispieldaten einchecken.
 - Bei Datenänderungen alte Backups, Import und Tabellenexport berücksichtigen.
