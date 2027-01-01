@@ -71,7 +71,7 @@ function ModDetails({ mod }: { mod: Modification }) {
       </div>
       {mod.notes && <p className="mt-2 whitespace-pre-line text-sm text-muted">{mod.notes}</p>}
       <Gallery entryId={mod.id} />
-      <Attachments entryId={mod.id} title={mod.title} date={mod.purchaseDate} />
+      <Attachments table="modifications" id={mod.id} title={mod.title} date={mod.purchaseDate} />
     </>
   )
 }

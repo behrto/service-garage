@@ -3,19 +3,26 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../lib/db'
 import { photoToJpeg } from '../lib/invoice/read'
-import { remove, save } from '../lib/repo'
+import { createDocument, deleteDocument, unlinkDocument, updateDocument } from '../lib/repo'
 import { PHOTO_STAGES, type Attachment, type PhotoStage } from '../types'
 import { Modal } from './ui'
 
 const stageOf = (value: string) => (value || undefined) as PhotoStage | undefined
 
 /** Fotos eines Eintrags, wahlweise als Vorher oder Nachher markiert. */
+/** Jedes Bild wird einzeln geladen. */
+function Photo({ id, alt, className }: { id: string; alt: string; className: string }) {
+  const file = useLiveQuery(async () => (await db.files.get(id)) ?? null, [id])
+  if (file === null) return <span className="block p-3 text-xs text-muted">Bildinhalt fehlt.</span>
+  return file ? <img src={file.dataUrl} alt={alt} className={className} /> : <span className={`block bg-raised ${className}`} />
+}
+
 export function Gallery({ entryId }: { entryId: string }) {
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState<PhotoStage>()
   const [shown, setShown] = useState<Attachment>()
-  const photos = (useLiveQuery(() => db.attachments.where('entryId').equals(entryId).toArray(), [entryId]) ?? [])
-    .filter((f) => f.kind === 'photo')
+  const photos = (useLiveQuery(() => db.attachments.where('linkIds').equals(entryId).toArray(), [entryId]) ?? [])
+    .filter((f) => f.kind === 'photo' && f.links.some((l) => l.table === 'modifications' && l.id === entryId))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const compare = PHOTO_STAGES.map((s) => [s, photos.filter((p) => p.stage === s)] as const)
 
@@ -23,7 +30,7 @@ export function Gallery({ entryId }: { entryId: string }) {
     setBusy(true)
     for (const file of list) {
       try {
-        await save('attachments', { entryId, ...(await photoToJpeg(file)), kind: 'photo' as const, stage })
+        await createDocument({ ...(await photoToJpeg(file)), kind: 'photo', stage, links: [{ table: 'modifications', id: entryId }] })
       } catch (err) {
         window.alert(`„${file.name}“ konnte nicht gespeichert werden: ${(err as Error)?.message ?? err}`)
       }
@@ -33,20 +40,27 @@ export function Gallery({ entryId }: { entryId: string }) {
 
   const image = (p: Attachment, label: string) => (
     <button type="button" className="block w-full cursor-pointer overflow-hidden rounded-lg border border-line" onClick={() => setShown(p)}>
-      <img src={p.dataUrl} alt={label} className="aspect-4/3 w-full object-cover" />
+      <Photo id={p.id} alt={label} className="aspect-4/3 w-full object-cover" />
     </button>
   )
+
+  /** Nur hier verknüpft: endgültig löschen. Sonst bleibt das Foto an den anderen Einträgen. */
+  function discard(p: Attachment) {
+    if (p.links.length > 1) {
+      if (window.confirm(`Foto „${p.name}“ von diesem Umbau lösen?\n\nEs ist noch woanders verknüpft und bleibt unter „Dokumente“ erhalten.`)) void unlinkDocument(p.id, { table: 'modifications', id: entryId })
+    } else if (window.confirm(`Foto „${p.name}“ endgültig löschen?`)) void deleteDocument(p.id)
+  }
 
   /** Jedes Foto erscheint genau einmal, samt Zuordnung und Löschen. */
   const tile = (p: Attachment) => (
     <li key={p.id} className="min-w-0 space-y-1">
       {image(p, p.stage ? `${p.stage}: ${p.name}` : p.name)}
       <div className="no-print flex gap-1">
-        <select className="input" aria-label={`Zuordnung für ${p.name}`} value={p.stage ?? ''} onChange={(e) => void save('attachments', { ...p, stage: stageOf(e.target.value) })}>
+        <select className="input" aria-label={`Zuordnung für ${p.name}`} value={p.stage ?? ''} onChange={(e) => void updateDocument(p.id, { stage: stageOf(e.target.value) })}>
           <option value="">Galerie</option>
           {PHOTO_STAGES.map((s) => <option key={s}>{s}</option>)}
         </select>
-        <button className="btn btn-icon shrink-0" aria-label={`${p.name} löschen`} title="Foto löschen" onClick={() => window.confirm(`Foto „${p.name}“ löschen?`) && void remove('attachments', p.id)}><Trash2 size={15} /></button>
+        <button className="btn btn-icon shrink-0" aria-label={`${p.name} löschen`} title="Foto löschen" onClick={() => discard(p)}><Trash2 size={15} /></button>
       </div>
     </li>
   )
@@ -79,7 +93,7 @@ export function Gallery({ entryId }: { entryId: string }) {
       </div>
       {shown && (
         <Modal title={shown.name} onClose={() => setShown(undefined)}>
-          <img src={shown.dataUrl} alt={shown.name} className="w-full rounded-lg" />
+          <Photo id={shown.id} alt={shown.name} className="w-full rounded-lg" />
         </Modal>
       )}
     </div>

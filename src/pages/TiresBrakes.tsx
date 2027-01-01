@@ -1,6 +1,7 @@
 import { SlideSwitch } from '../components/motion'
 import { ChevronRight } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
+import { Attachments } from '../components/Attachments'
 import { Crud } from '../components/Crud'
 import { EntityForm } from '../components/EntityForm'
 import { Details, Modal, PageHeader, Tabs } from '../components/ui'
@@ -47,6 +48,7 @@ export function TiresBrakes() {
           )}
         </div>
         <WheelSetDetails info={info} />
+        <Attachments compact table="wheelSets" id={s.id} title={s.name} date={s.boughtDate} />
       </>
     )
   }
@@ -159,6 +161,7 @@ export function TiresBrakes() {
             <>
               <p className="text-sm text-muted">{fmtDate(b.date)} · {fmtKm(b.km)}</p>
               <Details items={[['Zustand', b.condition ?? NA], ['Reststärke', b.thickness === undefined ? NA : mm(b.thickness)], ['Kosten', fmtEur(b.cost)], ['Notizen', b.notes ?? '–']]} />
+              <Attachments compact table="brakes" id={b.id} title={`${b.part} ${b.axle}`} date={b.date} />
             </>
           )}
         />

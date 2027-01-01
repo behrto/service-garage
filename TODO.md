@@ -9,7 +9,7 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
 - [x] 2.3 HU-Erinnerung über die bestehenden Aufgaben
 - [x] 2.4 Laufleistung je Radsatz, Profilverlauf und Verschleißschätzung
 - [x] 2.5 Umbauten und Zubehör
-- [ ] 2.6 Zentrale Dokumentenverwaltung
+- [x] 2.6 Zentrale Dokumentenverwaltung
 
 ## Phase 3
 

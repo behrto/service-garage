@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fuelStats } from '../lib/calc/fuel'
+import { Attachments } from '../components/Attachments'
 import { Crud } from '../components/Crud'
 import { Details, Empty, PageHeader, Stat } from '../components/ui'
 import { schedule } from '../lib/calc/fixed'
@@ -104,6 +105,7 @@ export default function Costs() {
                 ['Umgerechnet pro Monat', fmtEur(plan.monthly)], ['Umgerechnet pro Jahr', fmtEur(plan.annual)],
                 ['Bisher fällig', fmtEur(plan.dates.length * e.amount)], ['Notizen', e.notes ?? '–'],
               ]} />
+              <Attachments compact table="expenses" id={e.id} title={e.category} date={e.date} />
             </>
           }}
         />
@@ -123,6 +125,7 @@ export default function Costs() {
             {(e.liters || e.notes) && (
               <Details items={[...(e.liters ? ([['Liter', fmtNum(e.liters)], ['Preis je Liter', fmtEur(e.amount / e.liters)]] as [string, string][]) : []), ['Notizen', e.notes ?? '–']]} />
             )}
+            <Attachments compact table="expenses" id={e.id} title={e.category} date={e.date} />
           </>
         )}
       />

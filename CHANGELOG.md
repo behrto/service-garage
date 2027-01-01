@@ -1,5 +1,16 @@
 # Änderungen
 
+## Phase 2.6 – Zentrale Dokumentenverwaltung
+
+- Neue Seite „Dokumente“ mit Kategorien, Angaben wie Aussteller, Gültigkeit und Rechnungsnummer, Suche, Filtern, Sortierung und Vorschau für PDF und Bilder.
+- Upload mehrerer Dateien (PDF, JPG, PNG, HEIC), Ziehen und Ablegen, Foto aufnehmen auf Mobilgeräten. Mehrere Bilder wahlweise als ein PDF oder einzeln. Geprüft wird die Dateisignatur.
+- Ein Dokument lässt sich mit mehreren Einträgen verknüpfen. Anhänge gibt es jetzt auch bei Ausgaben, Tankbuch, Radsätzen, Bremsen und Pflege.
+- **Geändertes Löschverhalten:** Wird ein Eintrag gelöscht oder eine Datei dort entfernt, bleibt die Datei unter „Dokumente“ erhalten. Endgültig gelöscht wird nur ausdrücklich und mit Rückfrage.
+- „Angaben auslesen“ mit der lokalen Texterkennung und Prüfdialog, jetzt auch mit Rechnungsnummer.
+- Speicheranzeige, Aufräumen, Wiederherstellen unvollständiger Einträge, ZIP-Export und Tabelle „Dokumente“ in CSV, Excel und Druckansicht.
+- Datenmodell: Datenbank-Version 3. Inhalte liegen in der neuen Tabelle `files`, die Liste lädt nur Angaben. Die Umstellung geschieht beim ersten Start in einer Transaktion; schlägt sie fehl, bleibt der alte Stand erhalten und lässt sich sichern.
+- Das JSON-Backup bleibt Version 1, alte Backups lassen sich weiter einlesen. Neue Backups sollten nicht in ältere App-Stände eingespielt werden, weil dort Verknüpfungen verloren gehen. Nach der Aktualisierung alte, noch offene Tabs neu laden.
+
 ## Phase 2.5 – Umbauten und Zubehör
 
 - Neue Seite „Umbauten & Zubehör“ mit Kategorien, Status, Suche, Filtern, Sortierung, Umbauhistorie und Kennzahlen.

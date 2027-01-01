@@ -1,8 +1,9 @@
 import type { Field } from '../features/fields'
-import { fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
+import { documentFields, fixedFields, brakeFields, careFields, expenseFields, maintenanceFields, measurementFields, soldFields, taskFields, tireChangeFields, vehicleFields, wheelSetFields, linkOptions, modificationFields } from '../features/fields'
 import type { Data } from '../hooks/useData'
-import { createBackup } from './backup'
+import { createBackup, missingFiles } from './backup'
 import { modCosts } from './calc/modifications'
+import { describeDoc, docType, linkTargets } from './calc/documents'
 import { setMileage, wheelIntervals, wheelStatus } from './calc/tires'
 import { patchSettings } from './repo'
 import { today } from './format'
@@ -20,6 +21,11 @@ export function sheets(d: Data): Sheet[] {
     const m = setMileage(w, intervals)
     return { ...w, status: wheelStatus(w), mileage: m.km, mileageNote: m.complete ? 'vollständig' : 'Kilometerstände fehlen' }
   })
+  const targets = linkTargets(d)
+  const documents = (d.attachments ?? []).map((a) => {
+    const v = describeDoc(a, targets)
+    return { ...a, title: v.title, category: v.category, docDate: v.date, uploaded: a.createdAt.slice(0, 10), fileType: docType(a.mime), linkedTo: v.links.map((l) => l.label).join(', ') }
+  })
   const mods = d.modifications.map((m) => ({ ...m, total: modCosts(m, d).total }))
   return [
     s('Fahrzeugdaten', vehicleFields, [d.vehicle]),
@@ -33,6 +39,11 @@ export function sheets(d: Data): Sheet[] {
     s('Fixkosten', fixedFields, d.expenses.filter(e => e.interval)),
     s('Ausgaben', expenseFields, d.expenses.filter(e => !e.interval)),
     s<(typeof mods)[number]>('Umbauten', [...modificationFields(linkOptions(d.maintenance, d.expenses)), { key: 'total', label: 'Gesamtkosten (€)', type: 'number' }], mods),
+    s<(typeof documents)[number]>('Dokumente', [
+      ...(documentFields as unknown as Field<(typeof documents)[number]>[]),
+      { key: 'name', label: 'Dateiname' }, { key: 'fileType', label: 'Typ' }, { key: 'size', label: 'Größe (Byte)', type: 'number' },
+      { key: 'uploaded', label: 'Hochgeladen am', type: 'date' }, { key: 'linkedTo', label: 'Verknüpft mit' },
+    ], documents),
   ]
 }
 
@@ -50,12 +61,16 @@ export function download(name: string, content: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
   const a = Object.assign(document.createElement('a'), { href: url, download: name })
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  // Auf dem iPhone braucht der Download etwas Zeit.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export async function downloadBackup() {
   await patchSettings({ lastBackup: today() })
-  download(`service-garage-backup-${today()}.json`, JSON.stringify(await createBackup(), null, 2), 'application/json')
+  const backup = await createBackup()
+  download(`service-garage-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json')
+  const missing = missingFiles(backup)
+  if (missing.length) window.alert(`Das Backup wurde gespeichert, aber bei diesen Dateien fehlt der Inhalt:\n\n${missing.join('\n')}`)
 }
 
 function csvValue(v: string | number) {
