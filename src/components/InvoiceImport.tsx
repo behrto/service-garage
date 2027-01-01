@@ -2,6 +2,7 @@ import { ScanText } from 'lucide-react'
 import { useState } from 'react'
 import { maintenanceFields } from '../features/fields'
 import { useData } from '../hooks/useData'
+import { useEditingLock } from '../lib/editing'
 import { isLoadError } from '../lib/staleApp'
 import { scanName } from '../lib/invoice/pdf'
 import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
@@ -25,6 +26,9 @@ export function useInvoiceImport() {
   const { maintenance } = useData()
   const [status, setStatus] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
+
+  // Während des Lesens nicht aktualisieren, sonst ginge die Auswahl verloren.
+  useEditingLock(Boolean(status))
 
   async function read(files: File[]) {
     // Das Fahrzeug steht beim Start fest.

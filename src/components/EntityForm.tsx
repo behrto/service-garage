@@ -1,19 +1,8 @@
-import { Fragment, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { Field } from '../features/fields'
-import { EDITING_LOCK } from '../lib/sync/status'
+import { useEditingLock } from '../lib/editing'
 
 type Values = Record<string, string | boolean | string[]>
-
-/** Solange ein Formular bearbeitet wird, übernimmt der Abgleich nichts, auch aus anderen Tabs. */
-function useEditingLock(active: boolean) {
-  useEffect(() => {
-    if (!active || !navigator.locks) return
-    let release = () => {}
-    const held = new Promise<void>((resolve) => { release = resolve })
-    void navigator.locks.request(EDITING_LOCK, { mode: 'shared' }, () => held)
-    return release
-  }, [active])
-}
 
 /** Formular aus Feldbeschreibungen. Nicht angezeigte Werte (z. B. id) bleiben erhalten. */
 export function EntityForm<T extends object>({ fields, initial, onSubmit, submitLabel = 'Speichern', passive = false }: {

@@ -71,10 +71,32 @@ Kein zentrales Backend: Die App soll auch von Familie und Freunden genutzt werde
 
 **Anmeldung:** Google Identity Services, erst nach Klick auf „Verbinden“ geladen. Zugriffstoken nur im Arbeitsspeicher. Nach Ablauf bleibt alles lokal nutzbar, ein Hinweis bietet die erneute Anmeldung an. Client-ID über `VITE_GOOGLE_CLIENT_ID` (Repository-Variable). Ohne sie ist nur der Weg über die Datei sichtbar.
 
-## 3.3 Offline-App und Benachrichtigungen
+## 3.3 Offline-App und Erinnerungen
 
-- Eigener Service Worker ohne Plugin: Programmdateien im Cache, `index.html` zuerst aus dem Netz. Neue Version erst nach Bestätigung aktivieren.
-- Erinnerungen in der App funktionieren ohne Konto. Push bei geschlossener App bräuchte einen Server und entfällt mit 3.1. Ersatz: Termine als Kalenderdatei (`.ics`) exportieren.
+**Service Worker:** ohne Paket. Ein kleiner eigener Build-Schritt in `vite.config.ts` erzeugt `sw.js` mit Dateiliste und Versionskennung. Anmeldung nur im Produktions-Build, mit `updateViaCache: 'none'`.
+- Jede Version liegt vollständig in einem eigenen Cache (`index.html`, JS, CSS, Icons, Manifest) und wird nur als Ganzes gewechselt. Navigation kommt aus dem Cache der aktiven Version, nicht zuerst aus dem Netz: Sonst liefe offline alter Code gegen eine bereits umgestellte Datenbank. (Ersetzt die frühere Festlegung „zuerst aus dem Netz“.)
+- Schlägt beim Installieren eine Datei fehl, bleibt die alte Version vollständig aktiv. Der vorige Cache bleibt eine Generation lang, damit offene Tabs ihre Programmteile noch finden.
+- Texterkennung (13 MB) wird nicht vorab geladen, sondern erst nach der ersten Nutzung behalten.
+- Nur GET auf eigene Dateien im eigenen Pfad. Anfragen an Google und alles andere gehen unberührt durch und werden nie gespeichert.
+- Neue Version: Hinweis mit „Jetzt aktualisieren“, erst danach `skipWaiting` und genau ein Neuladen. Kein Neuladen bei der ersten Installation und nicht, solange irgendwo ein Formular offen ist (`EDITING_LOCK`). Sind alle Tabs geschlossen, darf der Browser die neue Version beim nächsten Start selbst aktivieren.
+- Nach Updates suchen: beim Start, bei Rückkehr in den Vordergrund (höchstens stündlich) und per Knopf in den Einstellungen.
+- Bloßes Neuladen bringt keine neue Version mehr. Alle Stellen, die das bisher raten, lösen stattdessen die Aktualisierung aus: `staleApp.ts`, Abgleichstatus `update` / `NewerFormat`, Fehlerseite beim Öffnen der Datenbank (auch `VersionError`).
+- Notausgang dokumentieren: ein `sw.js`, das sich abmeldet und die Caches leert (nie IndexedDB).
+
+**Installation:** Hinweise für iOS (Teilen → „Zum Home-Bildschirm“) und Android (`beforeinstallprompt`), ausgeblendet in der installierten App. Auf iOS hat die installierte App einen eigenen Speicher: vorher Backup oder Abgleich, sonst wirkt sie leer. Aussagen an offiziellen Quellen prüfen.
+
+**Erinnerungen:** reine Berechnung in `lib/calc/reminders.ts` über alle aktiven Fahrzeuge, mit Tests.
+- Arten: Ölwechsel, Inspektion, Wartungsaufgaben, HU/AU, Reifenwechsel, Profiltiefe, Versicherung, Kfz-Steuer, Garantieablauf, Dokumentenablauf, Eintragungen, eigene Aufgaben. Vorhandene Berechnungen nutzen (`evaluateTask`, `fixed`, `treadLimit`, `documents`, `modifications`), nichts doppelt rechnen; jede Frist erscheint genau einmal.
+- Reifenwechsel nur, wenn es Sommer- und Winterradsatz gibt und der andere montiert ist; Stichtage sind eigene Einstellungen, keine gesetzliche Aussage. Eintragungen haben kein Datum und stehen als „offen“.
+- Je Art: an/aus, Vorwarnung in Tagen (1, 3, 7, 14, 30, 60, 90, eigener Wert) und, wo sinnvoll, in km (100, 500, 1.000, 2.000, eigener Wert). Ohne Angabe gelten `soonDays` und `soonKm`. Gespeichert als optionales Feld in den Einstellungen (Backup, Import, Abgleich, Validierung).
+- Einzeln ausblenden, bis sich die Frist ändert. Das sowie Ruhezeiten, „schon gezeigt“ und die Zustimmung gelten je Gerät und liegen in `localStorage`; „Alle Daten löschen“ entfernt sie mit.
+- Seite „Erinnerungen“ (lazy, unter „Mehr“) mit Liste und Einstellungen, optionale Dashboard-Kachel.
+
+**Systemhinweise:** nur nach Klick auf „Hinweise erlauben“. Sie erscheinen ausschließlich, während die App geöffnet ist oder in den Vordergrund kommt, und werden genau so beschrieben. Je Frist und Stufe (bald, überfällig) einmal, auch bei mehreren Tabs; mehrere zusammengefasst; Ruhezeit in Ortszeit, auch über Mitternacht; Testhinweis; standardmäßig neutraler Text ohne Fahrzeug und Titel.
+
+**Push bei geschlossener App entfällt:** Das bräuchte einen Server mit Fristen und Geräteadressen der Nutzer und widerspricht der Festlegung in 3.1. Ersatz ist der Kalenderexport, denn der Kalender erinnert auch bei geschlossener App.
+
+**Kalenderdatei (`.ics`):** ganztägige Termine (`VALUE=DATE`, damit unabhängig von Zeitzone und Sommerzeit), feste `UID` je Frist, `VALARM` nach der Vorwarnzeit, CRLF, Zeilenumbruch nach 75 Oktetten, maskierte Texte. Auswahl der Termine vor dem Export, neutrale Titel wählbar, nie Kennzeichen, FIN oder Vertragsnummern. Aus Kilometern geschätzte Termine nur auf Wunsch und als „geschätzt“ gekennzeichnet. Ob ein erneuter Import vorhandene Termine ersetzt, hängt vom Kalender ab; das so sagen.
 
 ## 3.4 Fahrzeugwert
 

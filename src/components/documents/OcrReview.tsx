@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { proposals, type Proposal } from '../../lib/calc/documents'
+import { useEditingLock } from '../../lib/editing'
 import { documentBytes } from '../../lib/documentFiles'
 import { fmtDate } from '../../lib/format'
 import { findInvoiceNumber, parseInvoice } from '../../lib/invoice/parse'
@@ -28,6 +29,7 @@ const NUMBERS = ['amount', 'km']
 
 export function OcrReview({ id, found, onClose }: { id: string; found: Proposal[]; onClose: () => void }) {
   const [rows, setRows] = useState(() => found.map((p) => ({ ...p, value: String(p.value) })))
+  useEditingLock(true)
   const change = (key: string, patch: { value?: string; checked?: boolean }) => setRows((old) => old.map((r) => (r.key === key ? { ...r, ...patch } : r)))
 
   async function apply() {

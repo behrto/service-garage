@@ -1,6 +1,7 @@
 import { Gauge } from 'lucide-react'
 import { AccentPicker } from '../components/AccentPicker'
 import { ImportButton } from '../components/ImportButton'
+import { UpdateNotice } from '../components/UpdateNotice'
 import { useData } from '../hooks/useData'
 import { patchSettings } from '../lib/repo'
 
@@ -8,6 +9,7 @@ export function Setup() {
   const { settings } = useData()
   return (
     <main className="mx-auto grid min-h-dvh max-w-xl content-center p-4">
+      <UpdateNotice />
       <div className="card space-y-6">
         <div>
           <div className="flex items-center gap-2 text-2xl font-bold"><Gauge className="text-accent-text" /> Service Garage</div>

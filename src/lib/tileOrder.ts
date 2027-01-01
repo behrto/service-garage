@@ -13,7 +13,7 @@ export function reconcileOrder<T extends string>(stored: string[] | undefined, a
 }
 
 /** Kacheln, die der Nutzer in den Einstellungen ausblenden kann. */
-export const OPTIONAL_TILES = { tires: 'Montierter Radsatz', mods: 'Umbauten & Zubehör' } as const
+export const OPTIONAL_TILES = { tires: 'Montierter Radsatz', mods: 'Umbauten & Zubehör', reminders: 'Erinnerungen' } as const
 
 /** Lässt ausgeblendete und leere Kacheln weg. */
 export const visibleTiles = <T>(tiles: Record<string, T | undefined>, hidden: string[] = []) =>

@@ -3,7 +3,8 @@ import { brakeFields, careFields, documentFields, expenseFields, fixedFields, ma
 import { vehicleLabel } from '../../lib/calc/vehicles'
 import { fmtDate } from '../../lib/format'
 import { canKeepBoth, content, idOf, keyOf, resolveConflict, type ConflictView, type Overview, type Rec } from '../../lib/sync/service'
-import type { Vehicle } from '../../types'
+import { KIND_LABEL } from '../../lib/calc/reminders'
+import type { ReminderKind, ReminderRule, ReminderSettings, Vehicle } from '../../types'
 
 const TABLE_LABEL: Record<string, string> = {
   vehicle: 'Fahrzeug', maintenance: 'Wartung', attachments: 'Dokument', tasks: 'Aufgabe', wheelSets: 'Radsatz', tireChanges: 'Reifenwechsel',
@@ -20,7 +21,7 @@ const EXTRA: Record<string, string> = {
   deletedAt: 'Gelöscht', status: 'Status', mounted: 'Montiert', kmLog: 'Kilometerverlauf', name: 'Bezeichnung', stage: 'Foto', links: 'Verknüpft mit',
   vehicleId: 'Fahrzeug', accent: 'Akzentfarbe', soonKm: 'Vorwarnung in Kilometern', soonDays: 'Vorwarnung in Tagen', treadSummer: 'Warnschwelle Sommerreifen (mm)',
   treadWinter: 'Warnschwelle Winter- und Ganzjahresreifen (mm)', hiddenTiles: 'Ausgeblendete Kacheln', statOrder: 'Reihenfolge der Kennzahlen', panelOrder: 'Reihenfolge der Kacheln',
-  defaultVehicleId: 'Standardfahrzeug', linkOil: 'Ölwechsel aus der Historie', size: 'Größe (Byte)', autoRemoved: 'Automatisch entfernt',
+  defaultVehicleId: 'Standardfahrzeug', reminders: 'Erinnerungen', linkOil: 'Ölwechsel aus der Historie', size: 'Größe (Byte)', autoRemoved: 'Automatisch entfernt',
 }
 const HIDDEN = ['id', 'createdAt', 'updatedAt', 'linkIds', 'key', 'sourceId', 'autoTitle', 'autoDate', 'mime', 'kind']
 
@@ -34,11 +35,19 @@ function nameOf(table: string, id: string, records: Records) {
   return String(r.title ?? r.name ?? r.type ?? r.category ?? r.date ?? TABLE_LABEL[table])
 }
 
+function describeReminders({ kinds = {}, summerFrom, winterFrom }: ReminderSettings) {
+  const day = (value: string) => value.split('-').reverse().join('.') + '.'
+  const rules = (Object.entries(kinds) as [ReminderKind, ReminderRule][]).map(([kind, r]) =>
+    `${KIND_LABEL[kind] ?? kind}: ${[r.off && 'aus', r.days !== undefined && `${r.days} Tage`, r.km !== undefined && `${r.km} km`].filter(Boolean).join(', ') || 'Standard'}`)
+  return [...rules, summerFrom && `Sommerräder ab ${day(summerFrom)}`, winterFrom && `Winterräder ab ${day(winterFrom)}`].filter(Boolean).join(' · ') || 'Standard'
+}
+
 function show(key: string, data: Rec | null, records: Records): string {
   const v = data?.[key]
   if (v === undefined || v === '') return '–'
   if (key === 'deletedAt') return 'ja'
   if (typeof v === 'boolean') return v ? 'ja' : 'nein'
+  if (key === 'reminders') return describeReminders(v as ReminderSettings)
   if (key === 'wheelSetId') return nameOf('wheelSets', String(v), records)
   if (key === 'vehicleId' || key === 'defaultVehicleId') return nameOf('vehicle', String(v), records)
   if (key === 'links') return (v as { table: string; id: string }[]).map((l) => `${TABLE_LABEL[l.table]}: ${nameOf(l.table, l.id, records)}`).join(', ') || '–'

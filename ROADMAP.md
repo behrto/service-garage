@@ -2,7 +2,7 @@
 
 - **Phase 1** ist abgeschlossen: automatische Sicherungen, Einzelaufgaben und Kilometerprognose.
 - **Phase 2 – Fahrzeugmanagement:** Tankbuch, Zahlungspläne, HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie die zentrale Dokumentenverwaltung sind verfügbar.
-- **Phase 3 – Erweiterungen:** Mehrere Fahrzeuge (3.2) und die optionale Synchronisierung (3.1) sind verfügbar. Es folgen Offline-App und Erinnerungen (3.3), Wertentwicklung (3.4) und Verkaufsbericht (3.5).
+- **Phase 3 – Erweiterungen:** Mehrere Fahrzeuge (3.2), die optionale Synchronisierung (3.1) sowie Offline-App, Erinnerungen und Kalenderexport (3.3) sind verfügbar. Es folgen Wertentwicklung (3.4) und Verkaufsbericht (3.5).
 
 Die Synchronisierung läuft über den eigenen Cloud-Speicher jedes Nutzers, ohne zentrales Backend: automatisch über Google Drive, sonst von Hand mit einer Abgleichdatei (Einzelheiten in [docs/PLAN.md](docs/PLAN.md)).
 

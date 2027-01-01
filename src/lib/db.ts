@@ -59,6 +59,19 @@ db.version(4).stores({
 // Version 5: nur neue Tabellen für den Abgleich, vorhandene Daten bleiben unberührt.
 db.version(5).stores({ syncMeta: 'id', syncRecords: 'key', syncConflicts: 'key' })
 
+/** Höchste Version, die dieser Stand kennt. Mit jeder neuen `db.version` mitziehen. */
+export const SCHEMA_VERSION = 5
+
+/**
+ * Dexie öffnet auch eine Datenbank einer neueren App-Version. Damit alter Code nicht darauf
+ * schreibt, bricht der Start dann ab. Dexie zählt nativ in Zehnerschritten.
+ */
+export function assertKnownSchema() {
+  if (Math.floor(db.backendDB().version / 10) <= SCHEMA_VERSION) return
+  db.close()
+  throw new Error('VersionError: Die Daten stammen von einer neueren Version der App. Bitte zuerst aktualisieren.')
+}
+
 /** Stellt einen Anhang im alten Format um. Muss innerhalb einer Transaktion laufen. */
 export async function convertAttachment(table: (name: string) => Table, id: string) {
   const old = await table('attachments').get(id)

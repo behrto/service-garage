@@ -2,7 +2,7 @@ import { isActive } from '../lib/calc/vehicles'
 import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, Hammer, TriangleAlert, Wrench } from 'lucide-react'
+import { Bell, CalendarClock, CarFront, CircleDot, Droplet, Euro, Gauge, Hammer, TriangleAlert, Wrench } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EntityForm } from '../components/EntityForm'
@@ -14,6 +14,10 @@ import { visibleTiles } from '../lib/tileOrder'
 import { useCosts, useData, useTaskStates, useTires } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { downloadBackup } from '../lib/export'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { isHidden, reminders } from '../lib/calc/reminders'
+import { loadReminderData } from '../lib/notify'
+import { deviceState, subscribeDevice } from '../lib/reminderStore'
 import { mileagePoints } from '../lib/calc/mileage'
 import { AnimatedValue } from '../components/motion'
 import { daysBetween, fmtDate, fmtEur, fmtKm, today } from '../lib/format'
@@ -55,6 +59,10 @@ export function Dashboard() {
   const mounted = Object.values(useTires()).find((t) => t.set.mounted && !t.set.soldDate)
   const mods = modStats(data, today(), settings.soonDays)
   const [editKm, setEditKm] = useState(false)
+  const reminderData = useLiveQuery(loadReminderData)
+  const device = useSyncExternalStore(subscribeDevice, deviceState, deviceState)
+  const due = reminderData ? reminders(reminderData.sources, reminderData.settings, today()).filter((r) => r.stage !== 'later' && !isHidden(r, device.hidden)) : []
+  const late = due.filter((r) => r.stage === 'overdue').length
 
   const of = (...status: TaskState['status'][]) => states.filter((s) => status.includes(s.status))
   const oil = states.find((s) => s.task.linkOil)
@@ -145,6 +153,7 @@ export function Dashboard() {
           perKm: <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />,
           tires: mounted && <Stat label="Montierter Radsatz" icon={<CircleDot size={18} />} value={mounted.set.name} hint={<>{mileageText(mounted)}{mounted.wear.latest && ` · Profil ${mm(mounted.wear.latest.min)}`}{treadState(mounted)?.bad && <span className={`block ${treadState(mounted)!.color}`}>{treadState(mounted)!.text}</span>}</>} />,
           mods: data.modifications.length > 0 && <Stat label="Umbauten & Zubehör" icon={<Hammer size={18} />} value={`${mods.installed} verbaut`} hint={<><Link to="/umbauten" className="underline">{mods.openRegistrations} offene Eintragung(en)</Link>{mods.planned > 0 && ` · ${mods.plannedIncomplete ? 'mind. ' : ''}${fmtEur(mods.plannedSum)} geplant`}</>} />,
+          reminders: due.length > 0 && <Stat label="Erinnerungen" icon={<Bell size={18} />} value={`${due.length} anstehend`} hint={<><Link to="/erinnerungen" className="underline">Alle Fahrzeuge ansehen</Link>{late > 0 && ` · ${late} überfällig`}</>} />,
         }, settings.hiddenTiles)}
       />
 

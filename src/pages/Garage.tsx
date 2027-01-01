@@ -7,6 +7,7 @@ import { soldVehicleFields, vehicleFields } from '../features/fields'
 import { useData, useGarage } from '../hooks/useData'
 import { garageStats, type GarageEntry } from '../lib/calc/garage'
 import { deleteBlocker, isActive, vehicleLabel } from '../lib/calc/vehicles'
+import { useEditingLock } from '../lib/editing'
 import { downloadBackup } from '../lib/export'
 import { fmtDate, fmtEur, fmtKm, today } from '../lib/format'
 import { photoToJpeg } from '../lib/invoice/read'
@@ -28,6 +29,7 @@ function DeleteForm({ vehicle, entries, files, onDone }: { vehicle: Vehicle; ent
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const label = vehicleLabel(vehicle)
+  useEditingLock(true)
   return (
     <form className="space-y-3 text-sm" onSubmit={async (e) => {
       e.preventDefault()

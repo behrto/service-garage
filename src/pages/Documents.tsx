@@ -10,6 +10,7 @@ import { Details, Empty, Modal, PageHeader } from '../components/ui'
 import { documentFields } from '../features/fields'
 import { useData } from '../hooks/useData'
 import { describeDoc, DOC_SORTS, docType, filterDocs, LARGE_FILE, linkTargets, validity, type DocSort, type DocView, type Proposal } from '../lib/calc/documents'
+import { useEditingLock } from '../lib/editing'
 import { downloadDocument, downloadZip } from '../lib/documentFiles'
 import { fileSuffix } from '../lib/export'
 import { fmtSize } from '../lib/files'
@@ -27,6 +28,8 @@ function useUpload() {
   const [busy, setBusy] = useState('')
   const [result, setResult] = useState<{ saved: number; errors: string[] }>()
   const [waiting, setWaiting] = useState<File[]>()
+
+  useEditingLock(Boolean(busy || waiting))
 
   async function run(files: File[], combine: boolean) {
     setWaiting(undefined)

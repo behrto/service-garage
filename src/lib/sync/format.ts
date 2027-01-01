@@ -20,7 +20,7 @@ export interface SyncFile {
 
 export class NewerFormat extends Error {
   constructor() {
-    super('Die Abgleichdaten stammen von einer neueren Version der App. Bitte zuerst die App aktualisieren (Seite neu laden).')
+    super('Die Abgleichdaten stammen von einer neueren Version der App. Bitte zuerst die App aktualisieren.')
   }
 }
 export class Damaged extends Error {}
