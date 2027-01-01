@@ -1,4 +1,4 @@
-import { HU_ID } from '../lib/calc/hu'
+import { isActive } from '../lib/calc/vehicles'
 import { HuReminder } from '../components/HuReminder'
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
@@ -47,7 +47,10 @@ function TaskList({ title, items, empty }: { title: string; items: TaskState[]; 
 export function Dashboard() {
   const data = useData()
   const { vehicle, settings } = data
-  const states = useTaskStates()
+  const allStates = useTaskStates()
+  // Archivierte und verkaufte Fahrzeuge erzeugen hier keine fälligen Aufgaben.
+  const current = isActive(vehicle)
+  const states = current ? allStates : []
   const costs = useCosts()
   const mounted = Object.values(useTires()).find((t) => t.set.mounted && !t.set.soldDate)
   const mods = modStats(data, today(), settings.soonDays)
@@ -57,7 +60,7 @@ export function Dashboard() {
   const oil = states.find((s) => s.task.linkOil)
   // Aufgaben aus Umbauten (z. B. Garantieablauf) sind keine Wartung.
   const next = states.find((s) => !s.task.sourceId && (s.dueKm !== undefined || s.dueDate !== undefined))
-  const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ')
+  const name = vehicle.name || [vehicle.make, vehicle.model].filter(Boolean).join(' ')
 
   const activities = [
     ...data.maintenance.map((e) => ({ id: e.id, date: e.date, km: e.km, text: e.title, kind: 'Wartung' })),
@@ -81,7 +84,7 @@ export function Dashboard() {
     ...data.tasks.map((t) => ({ date: t.lastDate, km: t.lastKm })),
   ])
 
-  const hasData = data.maintenance.length + data.expenses.length + data.care.length + data.modifications.length > 0 || data.tasks.some(t => t.id === HU_ID)
+  const hasData = data.maintenance.length + data.expenses.length + data.care.length + data.modifications.length > 0 || data.tasks.some(t => t.key === 'hu')
   const auto = useSyncExternalStore(subscribe, snapshot, snapshot)
   const backupDue = !auto.active && hasData && (!settings.lastBackup || daysBetween(settings.lastBackup, today()) > 30)
 
@@ -97,9 +100,9 @@ export function Dashboard() {
 
       <section className="card mb-4 border-l-4 border-l-accent">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <CarFront size={40} className="text-accent-text" />
-            <div>
+          <div className="flex min-w-0 items-center gap-4">
+            <CarFront size={40} className="shrink-0 text-accent-text" />
+            <div className="min-w-0 break-words">
               <h2 className="text-xl font-semibold">{name || <Link to="/fahrzeug" className="underline">Fahrzeug anlegen</Link>}</h2>
               <p className="text-sm text-muted">
                 {[vehicle.engine, vehicle.powerPs && `${vehicle.powerPs} PS`, vehicle.transmission].filter(Boolean).join(' · ')}
@@ -116,7 +119,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <HuReminder states={states} />
+      {current && <HuReminder states={states} />}
       <section className="card mb-4 min-w-0">
         <h2 className="mb-1 font-semibold">Laufleistung im Zeitverlauf</h2>
         {kmPoints.length < 2 ? (
@@ -134,9 +137,9 @@ export function Dashboard() {
         order={settings.statOrder}
         onReorder={(statOrder) => void patchSettings({ statOrder })}
         tiles={visibleTiles({
-          oil: <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />,
-          next: <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />,
-          overdue: <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />,
+          oil: current && <Stat label="Nächster Ölwechsel" icon={<Droplet size={18} />} value={oil?.dueKm !== undefined ? dueKmText(oil) : oil?.dueDate ? fmtDate(oil.dueDate) : 'offen'} hint={oil ? dueText(oil) : 'keine Ölwechsel-Aufgabe'} />,
+          next: current && <Stat label="Nächste Wartung" icon={<CalendarClock size={18} />} value={next?.task.title ?? 'offen'} hint={next ? dueText(next) : 'Noch nichts berechenbar'} />,
+          overdue: current && <Stat label="Überfällig" icon={<TriangleAlert size={18} />} value={of('overdue').length} hint={`${of('soon').length} demnächst fällig`} />,
           year: <Stat label={`Wartung ${today().slice(0, 4)}`} icon={<Wrench size={18} />} value={fmtEur(costs.serviceThisYear)} hint="erfasste Kosten" />,
           total: <Stat label="Gesamtkosten" icon={<Euro size={18} />} value={fmtEur(costs.total)} hint={[costs.missing && `${costs.missing} Wartung(en) ohne Kostenangabe`, costs.missingMods && `${costs.missingMods} Umbau(ten) mit fehlenden Beträgen`].filter(Boolean).join(' · ') || 'alle erfassten Ausgaben'} />,
           perKm: <Stat label="Kosten pro km" icon={<Euro size={18} />} value={costs.perKm === undefined || !costs.items.length ? '–' : `${(costs.perKm * 100).toFixed(1).replace('.', ',')} ct`} hint={vehicle.handoverKm === undefined ? 'bezogen auf die Gesamtlaufleistung' : 'seit Übernahme'} />,
@@ -149,10 +152,10 @@ export function Dashboard() {
         className="grid gap-4 lg:grid-cols-2"
         order={settings.panelOrder}
         onReorder={(panelOrder) => void patchSettings({ panelOrder })}
-        tiles={{
-          overdue: <TaskList title="Überfällig" items={of('overdue')} empty="Nichts überfällig." />,
-          soon: <TaskList title="Demnächst fällig" items={of('soon')} empty="In nächster Zeit steht nichts an." />,
-          open: <TaskList title="Noch offen" items={of('never', 'open')} empty="Keine offenen Aufgaben." />,
+        tiles={visibleTiles({
+          overdue: current && <TaskList title="Überfällig" items={of('overdue')} empty="Nichts überfällig." />,
+          soon: current && <TaskList title="Demnächst fällig" items={of('soon')} empty="In nächster Zeit steht nichts an." />,
+          open: current && <TaskList title="Noch offen" items={of('never', 'open')} empty="Keine offenen Aufgaben." />,
           activity: (
             <section className="card">
               <h2 className="mb-3 font-semibold">Letzte Aktivitäten</h2>
@@ -167,7 +170,7 @@ export function Dashboard() {
               </ul>
             </section>
           ),
-        }}
+        })}
       />
 
       {editKm && (

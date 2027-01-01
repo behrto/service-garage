@@ -6,7 +6,7 @@ import { AnimatedValue } from './motion'
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
+      <div className="min-w-0 break-words">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
@@ -53,7 +53,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog ref={ref} onClose={onClose} className="m-auto max-h-[90dvh] w-[min(42rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-surface p-5 text-zinc-100 backdrop:bg-black/70">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="min-w-0 break-words text-lg font-semibold">{title}</h2>
         <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Schließen"><X size={16} /></button>
       </div>
       {children}

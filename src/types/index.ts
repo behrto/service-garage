@@ -5,6 +5,14 @@ export interface Base {
   deletedAt?: string
 }
 
+/** Datensätze, die zu genau einem Fahrzeug gehören. Ohne Angabe gilt das erste Fahrzeug. */
+export interface Owned extends Base {
+  vehicleId?: string
+}
+
+export const VEHICLE_STATUS = ['Aktiv', 'Archiviert', 'Verkauft'] as const
+export type VehicleStatus = (typeof VEHICLE_STATUS)[number]
+
 export const MAINTENANCE_CATEGORIES = ['Ölwechsel', 'Inspektion', 'Reparatur', 'Reifen', 'Bremsen', 'Zubehör', 'Sonstiges'] as const
 export type MaintenanceCategory = (typeof MAINTENANCE_CATEGORIES)[number]
 
@@ -14,6 +22,18 @@ export const COST_CATEGORIES = [...FIXED_CATEGORIES, 'Kraftstoff', 'Ölwechsel',
 export type CostCategory = (typeof COST_CATEGORIES)[number]
 
 export interface Vehicle extends Base {
+  /** Eigene Bezeichnung; ohne Angabe gelten Hersteller und Modell. */
+  name?: string
+  /** Sensibel: nur in den Fahrzeugdaten und auf ausdrücklichen Wunsch im Export. */
+  plate?: string
+  vin?: string
+  purchaseDate?: string
+  /** Kauf- und Verkaufspreis zählen nicht zu den laufenden Kosten. */
+  purchasePrice?: number
+  status?: VehicleStatus
+  soldDate?: string
+  soldPrice?: number
+  soldKm?: number
   make?: string
   model?: string
   generation?: string
@@ -38,7 +58,7 @@ export interface Vehicle extends Base {
   drivingProfile?: string
 }
 
-export interface MaintenanceEntry extends Base {
+export interface MaintenanceEntry extends Owned {
   title: string
   category: MaintenanceCategory
   date?: string
@@ -80,15 +100,15 @@ export interface DocMeta {
 }
 
 /** Metadaten einer Datei. Der Inhalt liegt in der Tabelle `files` unter derselben ID. */
-export interface Attachment extends Base, DocMeta {
+export interface Attachment extends Owned, DocMeta {
   links: FileLink[]
   /** Aus `links` abgeleitet, nur für den Index. */
   linkIds: string[]
   name: string
   mime: string
   size: number
-  /** Fotos für die Galerie; ohne Angabe ist der Anhang ein Dokument. */
-  kind?: 'photo'
+  /** Foto für die Galerie oder Fahrzeugbild; ohne Angabe ist der Anhang ein Dokument. */
+  kind?: 'photo' | 'vehicle'
   stage?: PhotoStage
 }
 
@@ -99,7 +119,9 @@ export interface StoredFile {
 
 export type Priority = 'hoch' | 'mittel' | 'niedrig'
 
-export interface RecurringTask extends Base {
+export interface RecurringTask extends Owned {
+  /** Kennung der Standardaufgaben (z. B. `hu`, `dsg`), unabhängig von der ID. */
+  key?: string
   once?: boolean
   targetDate?: string
   targetKm?: number
@@ -124,7 +146,7 @@ export interface RecurringTask extends Base {
   autoRemoved?: boolean
 }
 
-export interface WheelSet extends Base {
+export interface WheelSet extends Owned {
   name: string
   mounted?: boolean
   season?: string
@@ -159,7 +181,7 @@ export interface WheelSet extends Base {
   notes?: string
 }
 
-export interface TireChange extends Base {
+export interface TireChange extends Owned {
   date: string
   km?: number
   /** Ohne Angabe: Montage. Sie beendet zugleich den Einsatz des vorherigen Satzes. */
@@ -173,7 +195,7 @@ export interface TireChange extends Base {
 /** Einzelmessungen je Reifen: I innen, M Mitte, O außen. */
 export type TreadZones = { [K in `${'fl' | 'fr' | 'rl' | 'rr'}${'I' | 'M' | 'O'}`]?: number }
 
-export interface TireMeasurement extends Base, TreadZones {
+export interface TireMeasurement extends Owned, TreadZones {
   detailed?: boolean
   date: string
   km?: number
@@ -187,7 +209,7 @@ export interface TireMeasurement extends Base, TreadZones {
   notes?: string
 }
 
-export interface BrakeRecord extends Base {
+export interface BrakeRecord extends Owned {
   date: string
   km?: number
   axle: 'vorne' | 'hinten'
@@ -199,7 +221,7 @@ export interface BrakeRecord extends Base {
   notes?: string
 }
 
-export interface CareEntry extends Base {
+export interface CareEntry extends Owned {
   type: string
   date: string
   km?: number
@@ -208,7 +230,7 @@ export interface CareEntry extends Base {
   notes?: string
 }
 
-export interface Expense extends Base {
+export interface Expense extends Owned {
   category: CostCategory
   date: string
   amount: number
@@ -246,7 +268,7 @@ export const APPROVALS = [
 ] as const
 export type ApprovalKey = (typeof APPROVALS)[number][0]
 
-export interface Modification extends Base, Partial<Record<ApprovalKey, Answer>> {
+export interface Modification extends Owned, Partial<Record<ApprovalKey, Answer>> {
   title: string
   category: ModCategory
   status: ModStatus
@@ -290,4 +312,7 @@ export interface Settings extends Base {
   /** Persönliche Warnschwellen für die Profiltiefe in mm. */
   treadSummer?: number
   treadWinter?: number
+  /** Zuletzt gewähltes Fahrzeug und das Fahrzeug, mit dem die App startet. */
+  activeVehicleId?: string
+  defaultVehicleId?: string
 }

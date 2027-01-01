@@ -1,17 +1,32 @@
 import { Printer } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/ui'
 import { useData } from '../hooks/useData'
-import { cell, sheets } from '../lib/export'
+import { cell, fileSuffix, sheets } from '../lib/export'
+import { vehicleLabel } from '../lib/calc/vehicles'
 import { fmtDate, today } from '../lib/format'
 
 export function Report() {
   const data = useData()
+  const [sensitive, setSensitive] = useState(false)
+  const suffix = fileSuffix(data)
+  // Der Seitentitel wird beim Speichern als PDF zum Dateinamen.
+  useEffect(() => {
+    if (!suffix) return
+    const title = document.title
+    document.title = `Fahrzeugbericht${suffix}-${today()}`
+    return () => { document.title = title }
+  }, [suffix])
   return (
     <>
-      <PageHeader title="Fahrzeugbericht" subtitle={`Stand ${fmtDate(today())}`}>
+      <PageHeader title="Fahrzeugbericht" subtitle={`${suffix ? `${vehicleLabel(data.vehicle)} · ` : ''}Stand ${fmtDate(today())}`}>
         <button className="btn btn-primary no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / Als PDF speichern</button>
       </PageHeader>
-      {sheets(data).filter((s) => s.rows.length).map((s) => (
+      <label className="no-print mb-4 flex min-h-11 items-center gap-2 text-sm sm:min-h-8">
+        <input type="checkbox" className="size-4 shrink-0 accent-(--accent)" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
+        Kennzeichen und FIN mit ausgeben
+      </label>
+      {sheets(data, { sensitive }).filter((s) => s.rows.length).map((s) => (
         <section key={s.name} className="mb-6">
           <h2 className="mb-2 text-lg font-semibold">{s.name}</h2>
           <div className="space-y-2">

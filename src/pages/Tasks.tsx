@@ -1,5 +1,4 @@
 import { HuReminder } from '../components/HuReminder'
-import { HU_ID } from '../lib/calc/hu'
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { RecordActions, confirmRemove } from '../components/Crud'
@@ -16,7 +15,7 @@ export function Tasks() {
   const { vehicle, tasks } = useData()
   const completed = tasks.filter(t => t.once && t.lastDate)
   const allStates = useTaskStates()
-  const states = allStates.filter(s => s.task.id !== HU_ID)
+  const states = allStates.filter(s => s.task.key !== 'hu')
   const [editing, setEditing] = useState<Partial<RecurringTask> | null>(null)
   const [done, setDone] = useState<RecurringTask | null>(null)
   const close = () => { setEditing(null); setDone(null) }

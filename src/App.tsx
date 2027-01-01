@@ -5,7 +5,7 @@ import { DataContext, useLoadData } from './hooks/useData'
 import { applyAccent } from './lib/theme'
 import { createRawBackup } from './lib/backup'
 import { db } from './lib/db'
-import { repairAttachments } from './lib/repo'
+import { initVehicle, repairData } from './lib/repo'
 import { download } from './lib/export'
 import { today } from './lib/format'
 import { Fuel } from './pages/Fuel'
@@ -23,12 +23,13 @@ import { VehiclePage } from './pages/VehiclePage'
 const Costs = lazy(() => import('./pages/Costs'))
 const Modifications = lazy(() => import('./pages/Modifications'))
 const Documents = lazy(() => import('./pages/Documents'))
+const GaragePage = lazy(() => import('./pages/Garage'))
 
 /** Öffnet erst die Datenbank. Scheitert die Umstellung, bleiben die Daten unverändert und lassen sich sichern. */
 export function App() {
   const [state, setState] = useState<'open' | 'ready' | Error>('open')
   useEffect(() => {
-    db.open().then(repairAttachments).then(() => setState('ready'), setState)
+    db.open().then(repairData).then(initVehicle).then(() => setState('ready'), setState)
   }, [])
   if (state === 'ready') return <Garage />
   if (state === 'open') return <p className="p-8 text-muted">Lade Daten …</p>
@@ -74,6 +75,7 @@ function Garage() {
                 <Route path="dokumente" element={<Documents />} />
                 <Route path="kosten" element={<Costs />} />
                 <Route path="fahrzeug" element={<VehiclePage />} />
+                <Route path="garage" element={<GaragePage />} />
                 <Route path="einstellungen" element={<Settings />} />
                 <Route path="bericht" element={<Report />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

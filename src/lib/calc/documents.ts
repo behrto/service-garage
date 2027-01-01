@@ -1,6 +1,6 @@
 /** Anzeige, Filter und Prüfungen für die Dokumentenliste. */
 import { addDays, fmtDate, fmtEur } from '../format'
-import { HU_ID } from './hu'
+import { vehicleLabel } from './vehicles'
 import type { Attachment, DocCategory, DocMeta, Expense, FileLink, LinkTable, MaintenanceEntry, BrakeRecord, CareEntry, Modification, RecurringTask, TireChange, Vehicle, WheelSet } from '../../types'
 
 export const DOC_META_KEYS = ['title', 'category', 'issuer', 'docDate', 'validUntil', 'invoiceNumber', 'amount', 'km', 'tags', 'notes'] as const
@@ -42,7 +42,7 @@ export function linkTargets(s: LinkSources): Map<string, Target> {
   const target = (table: LinkTable, id: string, group: string, title: string, category: DocCategory, date?: string, extra?: string): Target =>
     ({ table, id, title, category, date, label: [`${group}: ${title}`, date && fmtDate(date), extra].filter(Boolean).join(' · ') })
   const list: Target[] = [
-    target('vehicle', s.vehicle.id, 'Fahrzeug', [s.vehicle.make, s.vehicle.model].filter(Boolean).join(' ') || 'Mein Fahrzeug', 'Fahrzeugunterlagen'),
+    target('vehicle', s.vehicle.id, 'Fahrzeug', vehicleLabel(s.vehicle), 'Fahrzeugunterlagen'),
     ...s.maintenance.map((e) => target('maintenance', e.id, 'Wartung', e.title, MAINTENANCE[e.category], e.date)),
     ...s.expenses.map((e) => target('expenses', e.id, 'Ausgabe', e.category, EXPENSE[e.category], e.date, fmtEur(e.amount))),
     ...s.wheelSets.map((w) => target('wheelSets', w.id, 'Radsatz', w.name, 'Reifen und Felgen', w.boughtDate)),
@@ -50,7 +50,7 @@ export function linkTargets(s: LinkSources): Map<string, Target> {
     ...s.brakes.map((b) => target('brakes', b.id, 'Bremsen', `${b.part} ${b.axle}`, 'Wartungsrechnung', b.date)),
     ...s.care.map((c) => target('care', c.id, 'Pflege', c.type, 'Sonstiges', c.date)),
     ...s.modifications.map((m) => target('modifications', m.id, 'Umbau', m.title, m.category === 'Zubehör' ? 'Zubehör' : 'Umbauten', m.installDate ?? m.purchaseDate)),
-    ...s.tasks.map((t) => target('tasks', t.id, 'Aufgabe', t.title, t.id === HU_ID ? 'HU-/AU-Bericht' : 'Sonstiges', t.lastDate ?? t.targetDate)),
+    ...s.tasks.map((t) => target('tasks', t.id, 'Aufgabe', t.title, t.key === 'hu' ? 'HU-/AU-Bericht' : 'Sonstiges', t.lastDate ?? t.targetDate)),
   ]
   return new Map(list.map((t) => [key(t), t]))
 }

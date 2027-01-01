@@ -8,6 +8,7 @@ import { findSameEntry, mergeEntry } from '../lib/invoice/merge'
 import { parseInvoice } from '../lib/invoice/parse'
 import { pdfAttachment, scanFiles, type Scan } from '../lib/invoice/read'
 import { createDocument, save } from '../lib/repo'
+import { shownVehicle } from '../lib/vehicleState'
 import type { MaintenanceEntry } from '../types'
 import { EntityForm } from './EntityForm'
 import { Modal } from './ui'
@@ -26,11 +27,13 @@ export function useInvoiceImport() {
   const [draft, setDraft] = useState<Draft | null>(null)
 
   async function read(files: File[]) {
+    // Das Fahrzeug steht beim Start fest.
+    const vehicleId = shownVehicle()
     try {
       const scan = await scanFiles(files, setStatus)
       const values = parseInvoice(scan.text)
       const same = findSameEntry(maintenance, values)
-      setDraft({ initial: same ? mergeEntry(same, values) : values, existing: Boolean(same), files: scan.files, pages: scan.pages })
+      setDraft({ initial: { vehicleId, ...(same ? mergeEntry(same, values) : values) }, existing: Boolean(same), files: scan.files, pages: scan.pages })
     } catch (err) {
       if (!isLoadError(err)) window.alert(`Die Datei konnte nicht gelesen werden: ${(err as Error)?.message ?? err}`)
     } finally {

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { migrateAttachment } from './calc/attachments'
+import { adoptRecord } from './calc/vehicles'
 import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, StoredFile, TireChange, TireMeasurement, Vehicle, WheelSet } from '../types'
 import { defaultSettings, defaultTasks, defaultVehicle } from '../data/defaults'
 
@@ -21,6 +22,9 @@ export type TableName = keyof Tables
 
 export const TABLE_NAMES: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications', 'settings']
 
+/** Tabellen, deren Datensätze zu genau einem Fahrzeug gehören (`vehicleId`). */
+export const OWNED_TABLES = TABLE_NAMES.filter((t): t is Exclude<TableName, 'vehicle' | 'settings'> => t !== 'vehicle' && t !== 'settings')
+
 /** `files` steht bewusst nicht in TABLE_NAMES: Im Backup liegt der Inhalt am Anhang. */
 export const db = new Dexie('service-garage') as Dexie & { [K in TableName]: Table<Tables[K], string> } & { files: Table<StoredFile, string> }
 
@@ -32,6 +36,14 @@ db.version(2).stores({ modifications: 'id' })
 // ein Fehler lässt den alten Stand unverändert. Immer nur ein Anhang liegt im Speicher.
 db.version(3).stores({ attachments: 'id, *linkIds', files: 'id' }).upgrade(async (tx) => {
   for (const id of await tx.table('attachments').toCollection().primaryKeys()) await convertAttachment((name) => tx.table(name), id as string)
+})
+
+// Version 4: mehrere Fahrzeuge. Alles Vorhandene, auch Gelöschtes, gehört dem ersten Fahrzeug.
+db.version(4).stores({
+  ...Object.fromEntries(['maintenance', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'modifications'].map((n) => [n, 'id, vehicleId'])),
+  attachments: 'id, *linkIds, vehicleId',
+}).upgrade(async (tx) => {
+  for (const table of OWNED_TABLES) await tx.table(table).toCollection().modify((r) => adoptRecord(table, r))
 })
 
 /** Stellt einen Anhang im alten Format um. Muss innerhalb einer Transaktion laufen. */

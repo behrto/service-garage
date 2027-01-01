@@ -3,6 +3,7 @@ import { today } from './format'
 import { detectType, mimeOf, readDataUrl, type FileType } from './files'
 import { scanName } from './invoice/pdf'
 import { loadPdfjs, photosToPdf, toCanvas } from './invoice/read'
+import { shownVehicle } from './vehicleState'
 import { createDocument } from './repo'
 import { isLoadError } from './staleApp'
 import type { FileLink } from '../types'
@@ -55,6 +56,8 @@ export interface UploadOptions {
 
 /** Jede Datei wird einzeln geprüft; Fehler halten die übrigen nicht auf. */
 export async function uploadFiles(files: File[], { combine, links = [], title, date }: UploadOptions, progress: (message: string) => void = () => {}) {
+  // Das Fahrzeug steht beim Start fest, auch wenn währenddessen gewechselt wird.
+  const vehicleId = links.length ? undefined : shownVehicle()
   const errors: string[] = []
   const images: File[] = []
   let saved = 0
@@ -69,7 +72,7 @@ export async function uploadFiles(files: File[], { combine, links = [], title, d
       }
       const mime = mimeOf(type)
       await createDocument({
-        name: file.name || `Foto_${today()}.${type === 'jpeg' ? 'jpg' : type}`, mime, size: file.size, links,
+        name: file.name || `Foto_${today()}.${type === 'jpeg' ? 'jpg' : type}`, mime, size: file.size, links, vehicleId,
         dataUrl: await readDataUrl(new Blob([file], { type: mime })),
       })
       saved++
@@ -80,7 +83,7 @@ export async function uploadFiles(files: File[], { combine, links = [], title, d
   if (images.length) {
     progress('Erstelle PDF …')
     try {
-      await createDocument({ ...(await photosToPdf(images, scanName(title, date ?? today()))), links })
+      await createDocument({ ...(await photosToPdf(images, scanName(title, date ?? today()))), links, vehicleId })
       saved++
     } catch (err) {
       fail('Gemeinsames PDF', err)

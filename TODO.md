@@ -13,8 +13,8 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
 
 ## Phase 3
 
-- [ ] 3.2 Mehrere Fahrzeuge
-- [ ] 3.1 Optionale Synchronisierung mit Supabase (braucht ein Supabase-Projekt des Betreibers)
-- [ ] 3.3 Offline-App und Benachrichtigungen (Push bei geschlossener App braucht 3.1)
+- [x] 3.2 Mehrere Fahrzeuge
+- [ ] 3.1 Synchronisierung über den eigenen Cloud-Speicher (Anbieter noch offen)
+- [ ] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport
 - [ ] 3.4 Fahrzeugwert und Wertentwicklung
 - [ ] 3.5 Verkaufsbericht als PDF

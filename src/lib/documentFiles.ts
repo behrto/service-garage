@@ -21,12 +21,12 @@ export async function downloadDocument(doc: Attachment) {
 }
 
 /** Liefert die Namen der Dokumente, die ohne Inhalt ausgelassen wurden. */
-export async function downloadZip(docs: Attachment[]) {
+export async function downloadZip(docs: Attachment[], suffix = '') {
   const present = new Set(await db.files.toCollection().primaryKeys())
   const included = docs.filter((d) => present.has(d.id))
   if (included.length) {
     const zip = await buildZip(included.map((d) => ({ name: d.name, date: new Date(d.createdAt), load: () => documentBytes(d.id) })))
-    download(`service-garage-dokumente-${today()}.zip`, zip, 'application/zip')
+    download(`service-garage-dokumente${suffix}-${today()}.zip`, zip, 'application/zip')
   }
   return docs.filter((d) => !present.has(d.id)).map((d) => d.name)
 }
