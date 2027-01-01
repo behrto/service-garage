@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { z } from 'zod'
-import { db, OWNED_TABLES, TABLE_NAMES, type TableName } from './db'
+import { db, OWNED_TABLES, SYNC_TABLES, TABLE_NAMES, type TableName } from './db'
+import { markRestored, syncMarkTables } from './sync/marks'
 import { adoptData, FIRST_VEHICLE, sortVehicles, startVehicle } from './calc/vehicles'
 import { setWantedVehicle } from './vehicleState'
 import { defaultSettings, defaultVehicle } from '../data/defaults'
@@ -64,6 +65,7 @@ export function parseBackup(text: string): Backup {
   } catch {
     throw new Error('Die Datei ist kein gültiges JSON.')
   }
+  if ((json as { kind?: unknown } | null)?.kind === 'sync') throw new Error('Das ist eine Abgleichdatei. Bitte unter „Geräte abgleichen“ laden, dort wird zusammengeführt statt ersetzt.')
   const r = schema.safeParse(json)
   if (!r.success) {
     const issue = r.error.issues[0]
@@ -112,7 +114,8 @@ export function splitAttachments(data: Backup['data']) {
 export async function restoreBackup(backup: Backup) {
   const { attachments, files } = splitAttachments(backup.data)
   const data = adoptData({ ...backup.data, attachments } as unknown as Record<TableName, object[]>, new Date().toISOString())
-  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files], async () => {
+  await db.transaction('rw', [...TABLE_NAMES.map((t) => db.table(t)), db.files, ...syncMarkTables()], async () => {
+    await markRestored()
     for (const t of TABLE_NAMES) {
       await db.table(t).clear()
       await db.table(t).bulkAdd(data[t])
@@ -140,7 +143,7 @@ export async function createRawBackup() {
   await raw.open()
   try {
     const data: Record<string, unknown[]> = {}
-    for (const table of raw.tables) data[table.name] = await table.toArray()
+    for (const table of raw.tables) if (!SYNC_TABLES.includes(table.name)) data[table.name] = await table.toArray()
     // Ist schon umgestellt, gehören die Inhalte für das Backup wieder an die Anhänge.
     if (data.files) {
       const content = new Map((data.files as StoredFile[]).map(f => [f.id, f.dataUrl]))
@@ -159,7 +162,8 @@ export async function importFile(file: File, beforeRestore?: () => void): Promis
   const missing = missingFiles(backup).length
   const warning = (missing ? `\n\nAchtung: Bei ${missing} Datei(en) fehlt in diesem Backup der Inhalt.` : '') +
     (unknownVehicles(backup).length ? '\n\nEinige Einträge gehören zu einem Fahrzeug, das in der Datei fehlt. Sie werden getrennt unter „Wiederhergestelltes Fahrzeug“ abgelegt.' : '')
-  if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.${warning}`)) return false
+  const cloud = (await db.syncMeta.get('sync'))?.provider ? '\n\nDie Daten in der Cloud und auf anderen Geräten bleiben unverändert. Vor dem nächsten Abgleich entscheidest du, wie es weitergeht.' : ''
+  if (!window.confirm(`Backup vom ${when} einspielen?\n\nAlle aktuell in diesem Browser gespeicherten Daten werden ersetzt.${warning}${cloud}`)) return false
   beforeRestore?.()
   await restoreBackup(backup)
   return true

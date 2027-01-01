@@ -1,6 +1,6 @@
 import { Download, FileSpreadsheet, Printer, Trash2 } from 'lucide-react'
 import { snapshot, subscribe, startBackup, stopBackup, supported } from '../lib/autoBackup'
-import { useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { AccentPicker } from '../components/AccentPicker'
 import { EntityForm } from '../components/EntityForm'
@@ -14,6 +14,8 @@ import { fmtDate } from '../lib/format'
 import { OPTIONAL_TILES } from '../lib/tileOrder'
 import { patchSettings } from '../lib/repo'
 
+const SyncSection = lazy(() => import('../features/sync/SyncSection'))
+
 export function Settings() {
   const auto = useSyncExternalStore(subscribe, snapshot)
   const data = useData()
@@ -23,8 +25,10 @@ export function Settings() {
   const [busy, setBusy] = useState(false)
 
   async function wipe() {
-    if (!window.confirm('Wirklich ALLE Daten in diesem Browser löschen? Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.')) return
+    if (!window.confirm('Wirklich ALLE Daten in diesem Browser löschen? Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.\n\nDateien in Google Drive und Daten auf anderen Geräten bleiben erhalten.')) return
     stopBackup()
+    // Kein Abgleich darf während des Löschens noch schreiben.
+    ;(await import('../lib/sync/service')).stop()
     await db.delete()
     window.location.reload()
   }
@@ -39,7 +43,7 @@ export function Settings() {
         </section>
         <section className="card">
           <h2 className="mb-3 font-semibold">Erinnerungen</h2>
-          <EntityForm
+          <EntityForm passive
             fields={[{ key: 'soonKm', label: 'Vorwarnung in Kilometern', type: 'number', required: true }, { key: 'soonDays', label: 'Vorwarnung in Tagen', type: 'number', required: true }]}
             initial={data.settings}
             onSubmit={({ soonKm, soonDays }) => patchSettings({ soonKm, soonDays })}
@@ -48,7 +52,7 @@ export function Settings() {
         <section className="card">
           <h2 className="font-semibold">Profiltiefe</h2>
           <p className="mb-3 mt-1 text-sm text-muted">Gesetzlich gelten ganzjährig mindestens 1,6 mm im Hauptprofil (§ 36 Abs. 3 StVZO). Hier legst du fest, ab wann du selbst gewarnt werden möchtest.</p>
-          <EntityForm
+          <EntityForm passive
             fields={[{ key: 'treadSummer', label: 'Warnschwelle Sommerreifen (mm)', type: 'number', required: true, min: 1.6 }, { key: 'treadWinter', label: 'Warnschwelle Winter- und Ganzjahresreifen (mm)', type: 'number', required: true, min: 1.6 }]}
             initial={{ treadSummer: data.settings.treadSummer ?? 3, treadWinter: data.settings.treadWinter ?? 4 }}
             onSubmit={({ treadSummer, treadWinter }) => patchSettings({ treadSummer, treadWinter })}
@@ -67,6 +71,9 @@ export function Settings() {
             )
           })}
         </section>
+        <Suspense fallback={<section className="card text-sm text-muted">Lade …</section>}>
+          <SyncSection />
+        </Suspense>
         <section className="card">
           <h2 className="font-semibold">Backup & Wiederherstellung</h2>
           <p className="mb-3 mt-1 text-sm text-muted">Enthält alle Daten inklusive Anhängen. Letzter manueller Export: {fmtDate(data.settings.lastBackup)}</p>
@@ -108,6 +115,7 @@ export function Settings() {
           <h2 className="mb-3 font-semibold">Zurücksetzen</h2>
           <button className="btn" onClick={wipe}><Trash2 size={16} /> Alle Daten löschen</button>
         </section>
+        <p className="text-sm"><Link to="/datenschutz" className="inline-flex min-h-11 items-center underline">Datenschutz</Link></p>
       </div>
     </>
   )

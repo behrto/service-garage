@@ -1,4 +1,5 @@
 import { Camera, ChevronRight, Download, Eye, FileArchive, Link2, Pencil, ScanText, Trash2, Upload, X } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { LinkPicker } from '../components/documents/LinkPicker'
 import { OcrReview, readValues } from '../components/documents/OcrReview'
@@ -14,6 +15,7 @@ import { fileSuffix } from '../lib/export'
 import { fmtSize } from '../lib/files'
 import { fmtDate, fmtEur, fmtKm, NA, today } from '../lib/format'
 import { deleteDocument, unlinkDocument, updateDocument } from '../lib/repo'
+import { loadAwaiting } from '../lib/sync/status'
 import { countImages, uploadFiles } from '../lib/upload'
 import { DOC_CATEGORIES, type DocMeta } from '../types'
 
@@ -68,6 +70,7 @@ export default function Documents() {
   const upload = useUpload()
 
   const targets = linkTargets(data)
+  const awaiting = useLiveQuery(loadAwaiting) ?? []
   const views = attachments.map((a) => describeDoc(a, targets))
   const shown = filterDocs(views, { query, category, type, linked, expiry, sort }, today(), settings.soonDays)
   const current = views.find((v) => v.doc.id === dialog?.id)
@@ -182,6 +185,7 @@ export default function Documents() {
                   <div className="mt-1 flex flex-wrap gap-1 empty:hidden">
                     {state && <span className={state === 'Abgelaufen' ? `${badge} border-red-400/50 bg-red-500/15 text-red-300` : warn}>{state === 'Abgelaufen' ? 'Abgelaufen am' : 'Läuft ab am'} {fmtDate(d.validUntil)}</span>}
                     {d.size > LARGE_FILE && <span className={warn}>Große Datei</span>}
+                    {awaiting.includes(d.id) && <span className={warn}>Inhalt wird noch geladen</span>}
                     {!v.links.length && <span className={`${badge} border-line bg-raised text-muted`}>Nicht verknüpft</span>}
                   </div>
                 </div>

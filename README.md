@@ -69,16 +69,28 @@ Archivierte und verkaufte Fahrzeuge bleiben einsehbar und erzeugen in Dashboard 
 
 Kennzeichen und FIN sind nur in den Fahrzeugdaten sichtbar. CSV, Excel und Druckansicht enthalten sie nur nach ausdrücklicher Auswahl. Das JSON-Backup enthält sie immer.
 
+## Geräte abgleichen
+
+Unter **Einstellungen → Geräte abgleichen**:
+
+- **Google Drive** (wenn eingerichtet, siehe [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md)): Nach „Verbinden“ gleicht die App im Ordner „Service Garage“ deines Drive ab. Die Anmeldung gilt etwa eine Stunde und nicht über ein Neuladen hinaus; danach genügt ein Tippen auf „Erneut anmelden“. Dazwischen bleibt alles lokal nutzbar.
+- **Abgleichdatei** für iCloud und jeden anderen Speicher: auf einem Gerät sichern, auf dem anderen laden. Es wird zusammengeführt, nicht ersetzt. Automatisch geschieht dabei nichts.
+
+Bei widersprüchlichen Änderungen entscheidest du; bis dahin bleiben beide Fassungen gespeichert. Der Abgleich ersetzt kein Backup.
+
 ## Phase 3 – Weitere Erweiterungen (geplant)
 
-Synchronisierung über den eigenen Cloud-Speicher (ohne zentrales Backend), Offline-App mit Erinnerungen und Kalenderexport, Wertentwicklung und ein Verkaufsbericht. Einzelheiten stehen in [docs/PLAN.md](docs/PLAN.md).
+Offline-App mit Erinnerungen und Kalenderexport, Wertentwicklung und ein Verkaufsbericht. Einzelheiten stehen in [docs/PLAN.md](docs/PLAN.md).
 
 ## Daten und Datenschutz
 
-- Alle Daten liegen in IndexedDB, nur in diesem Browser. Es gibt keine Synchronisierung.
+- Alle Daten liegen in IndexedDB in diesem Browser. Ohne Verbindung verlassen sie das Gerät nicht, und es werden keine fremden Server angefragt.
+- Wer Google Drive verbindet, überträgt Einträge, Fahrzeugdaten (einschließlich Kennzeichen und FIN) und Dokumente direkt aus dem Browser in den eigenen Drive. Es gibt keinen eigenen Server; der Betreiber der Seite hat keinen Zugriff. Das Zugriffstoken bleibt im Arbeitsspeicher.
+- Abgleichdatei und JSON-Backup sind unverschlüsselt.
+- „Trennen“ entzieht die Freigabe und lässt die Dateien im Drive; „Cloud-Dateien löschen“ entfernt sie. Endgültig gelöschte Dokumente bleiben sonst als Inhalt im Drive. Einzelheiten zeigt die App auf der Seite „Datenschutz“.
 - Dateiinhalte liegen getrennt von ihren Angaben, sind aber im JSON-Backup enthalten. Viele große Dateien machen das Backup entsprechend groß. Das ZIP enthält nur die Dateien und ersetzt kein Backup.
 - Fehlt zu einem Dokument der Inhalt, meldet das die App beim Sichern.
-- Regelmäßig unter *Einstellungen* ein JSON-Backup speichern. Auf ein anderes Gerät kommt man über Backup und Import.
+- Regelmäßig unter *Einstellungen* ein JSON-Backup speichern.
 - Persönliche Daten und Backups gehören nicht ins Repository.
 
 ## Architektur
@@ -91,10 +103,11 @@ Synchronisierung über den eigenen Cloud-Speicher (ohne zentrales Backend), Offl
 | `src/hooks` | Datenzugriff für React |
 | `src/lib` | Datenbank, Backup, Export |
 | `src/lib/calc` | Reine Berechnungen mit Tests |
+| `src/lib/sync` | Abgleich: reine Logik, Ablauf, Dienst und Anbieter |
 | `src/data` | Neutrale Startwerte |
 
 Entscheidungen:
 
 - **HashRouter**, damit Neuladen auf Unterseiten bei GitHub Pages funktioniert.
-- **Schreibzugriffe nur über `lib/repo.ts`**. Datensätze haben UUID, Zeitstempel und Löschmarkierung, sodass später eine Synchronisierung ergänzt werden kann.
+- **Schreibzugriffe nur über `lib/repo.ts`**. Datensätze haben UUID, Zeitstempel und Löschmarkierung. Der Abgleich erkennt Änderungen durch Vergleich mit dem zuletzt abgeglichenen Stand und führt Versionen je Gerät.
 - **PDF** entsteht über die Druckansicht des Browsers.

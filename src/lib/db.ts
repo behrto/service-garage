@@ -3,6 +3,8 @@ import { migrateAttachment } from './calc/attachments'
 import { adoptRecord } from './calc/vehicles'
 import type { Attachment, BrakeRecord, CareEntry, Expense, MaintenanceEntry, Modification, RecurringTask, Settings, StoredFile, TireChange, TireMeasurement, Vehicle, WheelSet } from '../types'
 import { defaultSettings, defaultTasks, defaultVehicle } from '../data/defaults'
+import type { Meta } from './sync/cycle'
+import type { Conflict, Tracked } from './sync/engine'
 
 export interface Tables {
   vehicle: Vehicle
@@ -26,7 +28,15 @@ export const TABLE_NAMES: TableName[] = ['vehicle', 'maintenance', 'attachments'
 export const OWNED_TABLES = TABLE_NAMES.filter((t): t is Exclude<TableName, 'vehicle' | 'settings'> => t !== 'vehicle' && t !== 'settings')
 
 /** `files` steht bewusst nicht in TABLE_NAMES: Im Backup liegt der Inhalt am Anhang. */
-export const db = new Dexie('service-garage') as Dexie & { [K in TableName]: Table<Tables[K], string> } & { files: Table<StoredFile, string> }
+export const db = new Dexie('service-garage') as Dexie & { [K in TableName]: Table<Tables[K], string> } & { files: Table<StoredFile, string> } & SyncTables
+
+/** Nur auf diesem Gerät: Stand des Abgleichs. Nicht in TABLE_NAMES und nie im Backup. */
+interface SyncTables {
+  syncMeta: Table<Meta, string>
+  syncRecords: Table<Tracked, string>
+  syncConflicts: Table<Conflict, string>
+}
+export const SYNC_TABLES = ['syncMeta', 'syncRecords', 'syncConflicts']
 
 // Bereits ausgelieferte Versionen bleiben unverändert; neue Tabellen kommen als neue Version dazu.
 const V1: TableName[] = ['vehicle', 'maintenance', 'attachments', 'tasks', 'wheelSets', 'tireChanges', 'measurements', 'brakes', 'care', 'expenses', 'settings']
@@ -45,6 +55,9 @@ db.version(4).stores({
 }).upgrade(async (tx) => {
   for (const table of OWNED_TABLES) await tx.table(table).toCollection().modify((r) => adoptRecord(table, r))
 })
+
+// Version 5: nur neue Tabellen für den Abgleich, vorhandene Daten bleiben unberührt.
+db.version(5).stores({ syncMeta: 'id', syncRecords: 'key', syncConflicts: 'key' })
 
 /** Stellt einen Anhang im alten Format um. Muss innerhalb einer Transaktion laufen. */
 export async function convertAttachment(table: (name: string) => Table, id: string) {
