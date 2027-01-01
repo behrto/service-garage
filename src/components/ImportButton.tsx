@@ -1,3 +1,4 @@
+import { stopBackup } from '../lib/autoBackup'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
 import { importFile } from '../lib/backup'
@@ -18,7 +19,7 @@ export function ImportButton({ label = 'Backup importieren' }: { label?: string 
             if (!file) return
             setError('')
             try {
-              if (await importFile(file)) window.alert('Die Daten wurden erfolgreich eingespielt.')
+              if (await importFile(file, stopBackup)) window.alert('Die Daten wurden erfolgreich eingespielt.')
             } catch (err) {
               setError((err as Error).message)
             }

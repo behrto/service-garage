@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+import { subscribe, snapshot } from '../lib/autoBackup'
 import { CarFront, CircleDot, Gauge, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -5,7 +7,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 const NAV = [
   { to: '/', label: 'Dashboard', short: 'Start', icon: LayoutDashboard },
   { to: '/wartung', label: 'Wartungshistorie', short: 'Wartung', icon: History },
-  { to: '/aufgaben', label: 'Wiederkehrende Aufgaben', short: 'Aufgaben', icon: ListChecks },
+  { to: '/aufgaben', label: 'Aufgaben', short: 'Aufgaben', icon: ListChecks },
   { to: '/reifen', label: 'Reifen & Bremsen', short: 'Reifen', icon: CircleDot },
   { to: '/pflege', label: 'Fahrzeugpflege', short: 'Pflege', icon: Sparkles },
   { to: '/kosten', label: 'Kosten & Auswertungen', short: 'Kosten', icon: Wallet },
@@ -17,6 +19,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition-all duration-200 ${isActive ? 'border-accent bg-raised text-zinc-100' : 'border-transparent text-muted hover:bg-raised/60 hover:text-zinc-100'}`
 
 export function Layout() {
+  const auto = useSyncExternalStore(subscribe, snapshot)
   const [more, setMore] = useState(false)
   const { pathname } = useLocation()
   const tab = (active: boolean) => `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] transition-colors duration-200 ${active ? 'text-accent-text' : 'text-muted'}`
@@ -33,6 +36,7 @@ export function Layout() {
         </nav>
       </aside>
       <main className="mx-auto w-full min-w-0 max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
+        {auto.error && <p role="alert" className="card mb-4">{auto.message}</p>}
         {/* Seitenwechsel blenden weich über */}
         <div key={pathname} className="page-enter">
           <Outlet />

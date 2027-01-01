@@ -34,9 +34,20 @@ In der Wartungshistorie lassen sich Fotos (auch HEIC) oder PDFs einlesen. Die Te
 
 Alle Fotos werden als **ein** Scan-PDF (Schatten ausgeglichen, benannt nach Maßnahme und Datum) an den Eintrag gehängt und lassen sich dort herunterladen. Das gilt auch für „Rechnung / Dokument anhängen“. Die Originalfotos speichert die App nicht. PDFs, etwa ein Scan aus der Notizen-App, bleiben unverändert.
 
-## Geplante Features
+## Phase 1 – Alltag
 
-- [ ] Optional: Änderungen automatisch in eine selbst gewählte Backup-Datei sichern (Chrome/Edge am Computer). Die Datei liegt außerhalb des Projekts.
+- Unter **Einstellungen → Automatische Sicherung** in einem unterstützten Browser eine neue JSON-Datei außerhalb des Projekts auswählen. Der erste Stand und spätere Änderungen einschließlich Anhängen werden in dieselbe Datei geschrieben. Vor dem Schließen „Gesichert um …“ abwarten. Bei Import, Zurücksetzen oder Neuladen endet die Sitzung. Die Datei enthält persönliche Daten im Klartext. Zusätzlich gelegentlich getrennte manuelle Sicherungen aufbewahren.
+- Unter **Aufgaben** bei Bedarf „Einmalige Aufgabe“ auswählen. Datum und Kilometerziel sind optional. Erledigte Einzelaufgaben lassen sich wieder öffnen.
+- **km aktualisieren** auf dem Dashboard pflegt den Verlauf. Für die Prognose nutzt die App den Kilometerzuwachs über mindestens 30 Tage innerhalb eines Jahres vor dem letzten Messpunkt. Sonst gilt die eingetragene Jahresfahrleistung. Aktuelle Kilometerstände verbessern die Schätzung.
+- Auf dem iPhone in Safari über **Teilen → Zum Home-Bildschirm** hinzufügen. Die App hat ein eigenes Symbol und öffnet sich im eigenen Fenster. Zum Laden ist Internet erforderlich. Vor dem Wechsel manuell sichern und bei leerem Datenbestand importieren.
+
+## Phase 2 – Fahrzeugmanagement (geplant)
+
+Tankbuch und Verbrauch, Versicherung und Steuer, HU-Erinnerung, Laufleistung je Radsatz, Umbauten und Zubehör sowie eine zentrale Dokumentenablage. Bestehende Pflegehistorie und Anhänge weiterverwenden.
+
+## Phase 3 – Erweiterungen (geplant)
+
+Optionale Gerätesynchronisierung mit Supabase, mehrere Fahrzeuge, Push-Erinnerungen, Wertentwicklung und ein Verkaufsbericht auf Basis der bestehenden Kosten pro Kilometer und Druckansicht. Vor Cloud-Nutzung Datenschutz, Benutzerzugriff und Konfliktbehandlung klären.
 
 ## Daten und Datenschutz
 

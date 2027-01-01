@@ -1,5 +1,6 @@
 import { Download, FileSpreadsheet, Printer, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { snapshot, subscribe, startBackup, stopBackup, supported } from '../lib/autoBackup'
+import { useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { AccentPicker } from '../components/AccentPicker'
 import { EntityForm } from '../components/EntityForm'
@@ -12,6 +13,7 @@ import { fmtDate } from '../lib/format'
 import { patchSettings } from '../lib/repo'
 
 export function Settings() {
+  const auto = useSyncExternalStore(subscribe, snapshot)
   const data = useData()
   const all = sheets(data)
   const [csv, setCsv] = useState('Wartung')
@@ -19,6 +21,7 @@ export function Settings() {
 
   async function wipe() {
     if (!window.confirm('Wirklich ALLE Daten in diesem Browser löschen? Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.')) return
+    stopBackup()
     await db.delete()
     window.location.reload()
   }
@@ -41,11 +44,19 @@ export function Settings() {
         </section>
         <section className="card">
           <h2 className="font-semibold">Backup & Wiederherstellung</h2>
-          <p className="mb-3 mt-1 text-sm text-muted">Enthält alle Daten inklusive Anhängen. Letztes Backup: {fmtDate(data.settings.lastBackup)}</p>
+          <p className="mb-3 mt-1 text-sm text-muted">Enthält alle Daten inklusive Anhängen. Letzter manueller Export: {fmtDate(data.settings.lastBackup)}</p>
           <div className="flex flex-wrap items-start gap-2">
             <button className="btn btn-primary" onClick={downloadBackup}><Download size={16} /> JSON-Backup speichern</button>
             <ImportButton />
           </div>
+          <h3 className="mt-4 font-semibold">Automatische Sicherung</h3>
+          <p className="my-2 text-sm text-muted">{supported
+            ? 'Wähle eine neue JSON-Datei außerhalb des Projekts. Jede Änderung überschreibt diese Datei, solange der Tab geöffnet bleibt. Nach einem Neuladen erneut aktivieren.'
+            : 'In diesem Browser bitte manuell sichern. Für automatische Sicherungen am Computer Chrome oder Edge verwenden.'}</p>
+          {supported && <button className="btn" onClick={auto.active ? stopBackup : startBackup}>
+            {auto.active ? 'Sicherung beenden' : 'Neue Sicherungsdatei wählen'}
+          </button>}
+          <p role="status" className="mt-2 break-all text-sm">{auto.message}</p>
         </section>
         <section className="card">
           <h2 className="mb-3 font-semibold">Export</h2>

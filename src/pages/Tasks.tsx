@@ -11,14 +11,15 @@ import type { RecurringTask } from '../types'
 import { dueKmText, dueText, intervalText } from './taskText'
 
 export function Tasks() {
-  const { vehicle } = useData()
+  const { vehicle, tasks } = useData()
+  const completed = tasks.filter(t => t.once && t.lastDate)
   const states = useTaskStates()
   const [editing, setEditing] = useState<Partial<RecurringTask> | null>(null)
   const [done, setDone] = useState<RecurringTask | null>(null)
   const close = () => { setEditing(null); setDone(null) }
   return (
     <>
-      <PageHeader title="Wiederkehrende Aufgaben" subtitle="Fällig nach Kilometern oder Zeit – je nachdem, was zuerst eintritt">
+      <PageHeader title="Aufgaben" subtitle="Einmalig oder wiederkehrend · Der frühere Termin zählt">
         <button className="btn btn-primary" onClick={() => setEditing({ priority: 'mittel' })}><Plus size={16} /> Aufgabe anlegen</button>
       </PageHeader>
       {!states.length && <Empty>Keine Aufgaben vorhanden.</Empty>}
@@ -46,9 +47,23 @@ export function Tasks() {
         ))}
       </ul>
 
+      {completed.length > 0 && (
+        <details className="card mt-4">
+          <summary className="cursor-pointer">Erledigte Einzelaufgaben ({completed.length})</summary>
+          {completed.map(t => (
+            <div key={t.id} className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span>{t.title} · {fmtDate(t.lastDate)}</span>
+              <button className="btn" onClick={async () => {
+                await save('tasks', { ...t, lastDate: undefined, lastKm: undefined })
+              }}>Wieder öffnen</button>
+              <RecordActions onEdit={() => setEditing(t)} onDelete={() => confirmRemove('tasks', t.id, t.title)} />
+            </div>
+          ))}
+        </details>
+      )}
       {editing && (
         <Modal title={editing.id ? 'Aufgabe bearbeiten' : 'Aufgabe anlegen'} onClose={close}>
-          <EntityForm fields={taskFields} initial={editing} onSubmit={async (v) => { await save('tasks', v); close() }} />
+          <EntityForm fields={editing.linkOil ? taskFields.filter(f => f.key !== 'once') : taskFields} initial={editing} onSubmit={async (v) => { await save('tasks', v.once && editing.once ? { ...v, lastDate: editing.lastDate, lastKm: editing.lastKm } : v); close() }} />
         </Modal>
       )}
       {done && (
