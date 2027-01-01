@@ -18,6 +18,8 @@ Reihenfolge und Umfang stehen in [ROADMAP.md](ROADMAP.md). Abgehakt wird erst na
   - [ ] OAuth-Client anlegen und Repository-Variable setzen ([docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md))
   - [ ] Mit echtem Google-Konto und echten Geräten (iPhone, Safari, Android) prüfen
   - [ ] Kontaktangaben des Betreibers in der Datenschutzerklärung ergänzen
-- [ ] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport
+- [x] 3.3 Offline-App, Erinnerungen in der App und Kalenderexport (in Chromium und Playwright-WebKit geprüft)
+  - [ ] Auf echtem iPhone, iPad und Android prüfen: Installation, Offline-Start, Aktualisierung, Systemhinweise
+  - [ ] Kalenderdatei in Apple Kalender und Google Kalender importieren, auch ein zweites Mal
 - [ ] 3.4 Fahrzeugwert und Wertentwicklung
 - [ ] 3.5 Verkaufsbericht als PDF

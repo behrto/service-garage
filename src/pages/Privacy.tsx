@@ -22,6 +22,7 @@ export default function Privacy() {
         </Part>
         <Part title="Was auf deinem Gerät liegt">
           <p>Alle Einträge, Fahrzeugdaten (auch Kennzeichen und FIN, wenn du sie einträgst), Dokumente, Fotos und Einstellungen liegen im Speicher dieses Browsers. Die Texterkennung für Rechnungen läuft ebenfalls dort.</p>
+          <p>Damit die App ohne Internet startet, speichert der Browser außerdem ihre Programmdateien. Erinnerungen werden nur auf deinem Gerät berechnet; es gibt keinen Server, der Fristen kennt oder Nachrichten verschickt. Ruhezeit, ausgeblendete Fristen und die Erlaubnis für Hinweise bleiben auf diesem Gerät. Eine Kalenderdatei entsteht nur auf deinen Klick; was dein Kalender damit macht, richtet sich nach dessen Anbieter.</p>
           <p>Beim Aufruf der Seite verarbeitet der Anbieter der Website (GitHub Pages) technisch bedingt Verbindungsdaten wie die IP-Adresse. Deine Fahrzeugdaten werden dabei nicht übertragen.</p>
         </Part>
         <Part title="Wenn du Google Drive verbindest">

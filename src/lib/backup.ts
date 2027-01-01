@@ -19,6 +19,15 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum muss das Format JJJJ
 const n = z.number()
 const opt = <T extends z.ZodType>(t: T) => t.optional()
 
+const monthDay = z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'Stichtag muss das Format MM-TT haben')
+const lead = z.number().int().min(0)
+// Bewusst offen für unbekannte Angaben, damit Dateien neuerer Stände lesbar bleiben.
+const reminders = z.looseObject({
+  kinds: z.record(z.string(), z.looseObject({ off: z.boolean().optional(), days: lead.optional(), km: lead.optional() })).optional(),
+  summerFrom: monthDay.optional(),
+  winterFrom: monthDay.optional(),
+})
+
 const schema = z.object({
   app: z.literal('service-garage'),
   version: z.literal(1),
@@ -53,7 +62,7 @@ const schema = z.object({
       plannedDate: opt(date), purchaseDate: opt(date), installDate: opt(date), warrantyEnd: opt(date), checkDate: opt(date), registeredDate: opt(date), soldDate: opt(date), refundDate: opt(date),
       ...Object.fromEntries(APPROVALS.map(([key]) => [key, opt(z.enum(ANSWERS))])),
     }),
-    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n), activeVehicleId: opt(str), defaultVehicleId: opt(str) }),
+    settings: rec({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/), soonKm: n, soonDays: n, setupDone: z.boolean(), lastBackup: opt(str), hiddenTiles: opt(z.array(str)), treadSummer: opt(n), treadWinter: opt(n), activeVehicleId: opt(str), defaultVehicleId: opt(str), reminders: opt(reminders) }),
   }),
 })
 export type Backup = z.infer<typeof schema>

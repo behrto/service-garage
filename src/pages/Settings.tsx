@@ -3,6 +3,7 @@ import { snapshot, subscribe, startBackup, stopBackup, supported } from '../lib/
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { AccentPicker } from '../components/AccentPicker'
+import { AppSettings } from '../components/AppSettings'
 import { EntityForm } from '../components/EntityForm'
 import { ImportButton } from '../components/ImportButton'
 import { PageHeader } from '../components/ui'
@@ -13,6 +14,7 @@ import { vehicleLabel } from '../lib/calc/vehicles'
 import { fmtDate } from '../lib/format'
 import { OPTIONAL_TILES } from '../lib/tileOrder'
 import { patchSettings } from '../lib/repo'
+import { clearDevice } from '../lib/reminderStore'
 
 const SyncSection = lazy(() => import('../features/sync/SyncSection'))
 
@@ -30,6 +32,7 @@ export function Settings() {
     // Kein Abgleich darf während des Löschens noch schreiben.
     ;(await import('../lib/sync/service')).stop()
     await db.delete()
+    clearDevice()
     window.location.reload()
   }
 
@@ -42,7 +45,8 @@ export function Settings() {
           <AccentPicker value={data.settings.accent} onChange={(accent) => patchSettings({ accent })} />
         </section>
         <section className="card">
-          <h2 className="mb-3 font-semibold">Erinnerungen</h2>
+          <h2 className="font-semibold">Erinnerungen</h2>
+          <p className="mb-3 mt-1 text-sm text-muted">Standard-Vorwarnzeit. Einzelne Arten, Ruhezeit und Hinweise stellst du unter <Link to="/erinnerungen" className="underline">Erinnerungen</Link> ein.</p>
           <EntityForm passive
             fields={[{ key: 'soonKm', label: 'Vorwarnung in Kilometern', type: 'number', required: true }, { key: 'soonDays', label: 'Vorwarnung in Tagen', type: 'number', required: true }]}
             initial={data.settings}
@@ -71,6 +75,7 @@ export function Settings() {
             )
           })}
         </section>
+        <AppSettings />
         <Suspense fallback={<section className="card text-sm text-muted">Lade …</section>}>
           <SyncSection />
         </Suspense>

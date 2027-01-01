@@ -36,6 +36,10 @@ export interface Context {
   maintenance: MaintenanceEntry[]
 }
 
+/** Bei kurzen Intervallen wird die Vorwarnzeit verkürzt. */
+export const shortKm = (soonKm: number, intervalKm?: number) => Math.min(soonKm, (intervalKm ?? Infinity) * 0.2)
+export const shortDays = (soonDays: number, months?: number) => Math.min(soonDays, Math.round((months ?? Infinity) * 30 * 0.25))
+
 export function evaluateTask(task: RecurringTask, ctx: Context): TaskState {
   const oil = task.linkOil ? lastOilChange(ctx.maintenance) : undefined
   // Manuell abgehakte und in der Historie erfasste Durchführung: die neuere zählt.
@@ -68,9 +72,8 @@ export function evaluateTask(task: RecurringTask, ctx: Context): TaskState {
     if (days < 36500) s.forecast = addDays(ctx.today, days)
   }
 
-  // Bei kurzen Intervallen wird die Vorwarnzeit verkürzt.
-  const soonKm = Math.min(ctx.soonKm, (task.kmMin ?? Infinity) * 0.2)
-  const soonDays = Math.min(ctx.soonDays, Math.round((task.months ?? Infinity) * 30 * 0.25))
+  const soonKm = shortKm(ctx.soonKm, task.kmMin)
+  const soonDays = shortDays(ctx.soonDays, task.months)
   const overdue =
     (s.latestKm !== undefined && ctx.currentKm !== undefined && ctx.currentKm > s.latestKm) ||
     (s.latestDate !== undefined && ctx.today > s.latestDate)

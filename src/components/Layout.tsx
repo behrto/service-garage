@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { subscribe, snapshot } from '../lib/autoBackup'
-import { CarFront, Fuel, CircleDot, FileText, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet, Warehouse } from 'lucide-react'
+import { Bell, CarFront, Fuel, CircleDot, FileText, Gauge, Hammer, History, LayoutDashboard, ListChecks, MoreHorizontal, Settings, Sparkles, Wallet, Warehouse } from 'lucide-react'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -8,6 +8,8 @@ import { loadNotice, subscribeSync, syncStatus } from '../lib/sync/status'
 import { useData } from '../hooks/useData'
 import { isActive, vehicleLabel } from '../lib/calc/vehicles'
 import { selectVehicle } from '../lib/repo'
+import { applyUpdate } from '../lib/update'
+import { UpdateNotice } from './UpdateNotice'
 
 const NAV = [
   { to: '/', label: 'Dashboard', short: 'Start', icon: LayoutDashboard },
@@ -19,6 +21,7 @@ const NAV = [
   { to: '/umbauten', label: 'Umbauten & Zubehör', short: 'Umbauten', icon: Hammer },
   { to: '/dokumente', label: 'Dokumente', short: 'Dokumente', icon: FileText },
   { to: '/kosten', label: 'Kosten & Auswertungen', short: 'Kosten', icon: Wallet },
+  { to: '/erinnerungen', label: 'Erinnerungen', short: 'Erinnerungen', icon: Bell },
   { to: '/fahrzeug', label: 'Fahrzeugdaten', short: 'Fahrzeug', icon: CarFront },
   { to: '/garage', label: 'Garage', short: 'Garage', icon: Warehouse },
   { to: '/einstellungen', label: 'Einstellungen & Export', short: 'Einstellungen', icon: Settings },
@@ -60,12 +63,13 @@ function SyncNotice() {
     : !notice.connected ? undefined
       : notice.decision ? 'Der Abgleich wartet auf deine Entscheidung.'
         : phase === 'auth' ? 'Zum Abgleichen bitte wieder bei Google anmelden.'
-          : phase === 'update' ? 'Abgleich angehalten: Bitte die App neu laden.'
+          : phase === 'update' ? 'Abgleich angehalten: Bitte die App aktualisieren.'
             : phase === 'full' ? 'Abgleich angehalten: Der Cloud-Speicher ist voll.' : undefined
   if (!text) return null
   return (
     <p role="status" className="card no-print mb-4 flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <span className="min-w-0 break-words">{text}</span>
+      {phase === 'update' && <button type="button" className="btn" onClick={() => void applyUpdate()}>Jetzt aktualisieren</button>}
       <Link to="/einstellungen" className="inline-flex min-h-11 items-center underline sm:min-h-8">Ansehen</Link>
     </p>
   )
@@ -92,6 +96,7 @@ export function Layout() {
       </aside>
       <main className="mx-auto w-full min-w-0 max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
         {auto.error && <p role="alert" className="card mb-4">{auto.message}</p>}
+        <UpdateNotice />
         <SyncNotice />
         <VehicleSwitcher className="mb-4 lg:hidden" />
         {!isActive(vehicle) && (

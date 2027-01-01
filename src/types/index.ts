@@ -299,7 +299,23 @@ export interface Modification extends Owned, Partial<Record<ApprovalKey, Answer>
   notes?: string
 }
 
+export const REMINDER_KINDS = ['oil', 'inspection', 'maintenance', 'hu', 'tireChange', 'tread', 'insurance', 'tax', 'warranty', 'document', 'registration', 'own'] as const
+export type ReminderKind = (typeof REMINDER_KINDS)[number]
+/** Ohne Angabe gelten „an“ sowie `soonDays` und `soonKm`. */
+export interface ReminderRule {
+  off?: boolean
+  days?: number
+  km?: number
+}
+export interface ReminderSettings {
+  kinds?: Partial<Record<ReminderKind, ReminderRule>>
+  /** Eigene Stichtage für den Reifenwechsel als `MM-TT`. */
+  summerFrom?: string
+  winterFrom?: string
+}
+
 export interface Settings extends Base {
+  reminders?: ReminderSettings
   accent: string
   soonKm: number
   soonDays: number

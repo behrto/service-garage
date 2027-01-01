@@ -47,7 +47,7 @@ Einen Eintrag zu löschen oder eine Datei dort zu entfernen, löst nur die Verkn
 - Unter **Einstellungen → Automatische Sicherung** in einem unterstützten Browser eine neue JSON-Datei außerhalb des Projekts auswählen. Der erste Stand und spätere Änderungen einschließlich Anhängen werden in dieselbe Datei geschrieben. Vor dem Schließen „Gesichert um …“ abwarten. Bei Import, Zurücksetzen oder Neuladen endet die Sitzung. Die Datei enthält persönliche Daten im Klartext. Zusätzlich gelegentlich getrennte manuelle Sicherungen aufbewahren.
 - Unter **Aufgaben** bei Bedarf „Einmalige Aufgabe“ auswählen. Datum und Kilometerziel sind optional. Erledigte Einzelaufgaben lassen sich wieder öffnen.
 - **km aktualisieren** auf dem Dashboard pflegt den Verlauf. Für die Prognose nutzt die App den Kilometerzuwachs über mindestens 30 Tage innerhalb eines Jahres vor dem letzten Messpunkt. Sonst gilt die eingetragene Jahresfahrleistung. Aktuelle Kilometerstände verbessern die Schätzung.
-- Auf dem iPhone in Safari über **Teilen → Zum Home-Bildschirm** hinzufügen. Die App hat ein eigenes Symbol und öffnet sich im eigenen Fenster. Zum Laden ist Internet erforderlich. Vor dem Wechsel manuell sichern und bei leerem Datenbestand importieren.
+- Auf dem iPhone in Safari über **Teilen → Zum Home-Bildschirm** hinzufügen (siehe [Offline-App](#offline-app-und-installation)).
 
 ## Phase 2 – Fahrzeugmanagement
 
@@ -59,7 +59,7 @@ Unter **Kosten & Auswertungen → Versicherung & Kfz-Steuer** einen Zahlungsplan
 
 Für einen Beitragswechsel das Enddatum des alten Plans vor die erste neue Rate setzen. Das Enddatum selbst zählt mit. Bearbeiten oder Löschen betrifft die gesamte Reihe einschließlich vergangener Raten. JSON sichert die Pläne. CSV und Excel führen sie unter **Fixkosten** separat von den Einzelausgaben auf.
 
-Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Hinweise erscheinen in der App, ohne Push-Nachrichten.
+Unter **Dashboard** oder **Aufgaben** über **HU eintragen** den Monat der Prüfplakette auswählen. Die Erinnerung nutzt das Monatsende und die Vorwarnzeit aus den Einstellungen. Nach **HU bestanden** das Prüfdatum und den nächsten Plakettenmonat prüfen. Die 24 Monate sind ein änderbarer Vorschlag. Die App speichert die letzte Prüfung und die nächste Frist als Aufgabe. Push-Nachrichten gibt es nicht (siehe [Erinnerungen](#erinnerungen-und-kalender)).
 
 ## Mehrere Fahrzeuge
 
@@ -78,12 +78,33 @@ Unter **Einstellungen → Geräte abgleichen**:
 
 Bei widersprüchlichen Änderungen entscheidest du; bis dahin bleiben beide Fassungen gespeichert. Der Abgleich ersetzt kein Backup.
 
+## Offline-App und Installation
+
+Nach dem ersten vollständigen Laden startet die App auch ohne Internet. Die Texterkennung wird erst nach der ersten Nutzung gespeichert. Google Drive braucht weiterhin eine Verbindung.
+
+Eine neue Version meldet sich mit „Jetzt aktualisieren“ und wird erst danach übernommen, nicht solange in einem Tab ein Formular offen ist. Werden alle Tabs geschlossen, darf der Browser sie beim nächsten Start selbst aktivieren. Unter **Einstellungen → App** lässt sich von Hand nach Updates suchen.
+
+Installieren: auf dem iPhone und iPad in Safari über **Teilen → Zum Home-Bildschirm**, unter Android über das Angebot der App oder das Browsermenü. Auf iOS hat die App auf dem Home-Bildschirm einen eigenen Speicher, getrennt von Safari ([WebKit](https://webkit.org/tracking-prevention/)). Sie kann zunächst leer wirken: vorher ein Backup speichern oder abgleichen.
+
+## Erinnerungen und Kalender
+
+Unter **Erinnerungen** (mobil unter **Mehr**) stehen die Fristen aller aktiven Fahrzeuge: Ölwechsel, Inspektion (Aufgaben mit „Inspektion“ im Namen), Wartungsaufgaben, HU/AU, Reifenwechsel nach eigenen Stichtagen, Profiltiefe, nächste Rate von Versicherung und Kfz-Steuer, Garantien, Dokumente, offene Eintragungen und eigene Aufgaben. Je Art lassen sich Vorwarnzeit und An/Aus einstellen; einzelne Fristen kann man ausblenden, bis sie sich ändern.
+
+**Systemhinweise** erscheinen nur, während die App geöffnet ist oder in den Vordergrund kommt. Bei geschlossener App kommt nichts an; Push gibt es nicht, weil dafür ein Server die Fristen kennen müsste. Auf iPhone und iPad sind Hinweise ab iOS 16.4 für Web-Apps auf dem Home-Bildschirm vorgesehen ([WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)). Der Text ist standardmäßig neutral.
+
+**Kalenderdatei (.ics):** ganztägige Termine mit Erinnerung, wahlweise mit neutralen Titeln. Kennzeichen, FIN und Rechnungsnummern werden entfernt; was du selbst in Aufgabentitel schreibst, steht darin. Änderungen werden nicht nachgetragen, und ob ein erneuter Import Termine ersetzt oder verdoppelt, hängt vom Kalender ab.
+
+## Notausgang: Service Worker zurücknehmen
+
+Falls eine veröffentlichte Version wegen des Offline-Speichers hängt: in [vite.config.ts](vite.config.ts) `SERVICE_WORKER = false` setzen und veröffentlichen. Dann liefert der Build als `sw.js` die Datei [scripts/sw-notausgang.js](scripts/sw-notausgang.js) und meldet nichts mehr an. Beim nächsten Aufruf mit Verbindung meldet sich der alte Service Worker ab und leert die Caches dieser App. **IndexedDB, also deine Daten, bleibt unberührt.** `sw.js` nie einfach löschen: Bereits installierte Versionen blieben sonst aktiv.
+
 ## Phase 3 – Weitere Erweiterungen (geplant)
 
-Offline-App mit Erinnerungen und Kalenderexport, Wertentwicklung und ein Verkaufsbericht. Einzelheiten stehen in [docs/PLAN.md](docs/PLAN.md).
+Wertentwicklung und ein Verkaufsbericht. Einzelheiten stehen in [docs/PLAN.md](docs/PLAN.md).
 
 ## Daten und Datenschutz
 
+- Ruhezeit, ausgeblendete und schon gemeldete Fristen sowie die Erlaubnis für Hinweise liegen je Gerät in `localStorage`, nicht im Backup.
 - Alle Daten liegen in IndexedDB in diesem Browser. Ohne Verbindung verlassen sie das Gerät nicht, und es werden keine fremden Server angefragt.
 - Wer Google Drive verbindet, überträgt Einträge, Fahrzeugdaten (einschließlich Kennzeichen und FIN) und Dokumente direkt aus dem Browser in den eigenen Drive. Es gibt keinen eigenen Server; der Betreiber der Seite hat keinen Zugriff. Das Zugriffstoken bleibt im Arbeitsspeicher.
 - Abgleichdatei und JSON-Backup sind unverschlüsselt.
@@ -110,4 +131,5 @@ Entscheidungen:
 
 - **HashRouter**, damit Neuladen auf Unterseiten bei GitHub Pages funktioniert.
 - **Schreibzugriffe nur über `lib/repo.ts`**. Datensätze haben UUID, Zeitstempel und Löschmarkierung. Der Abgleich erkennt Änderungen durch Vergleich mit dem zuletzt abgeglichenen Stand und führt Versionen je Gerät.
+- **Service Worker** ohne Paket: `scripts/sw.js` als Vorlage, Dateiliste und Version setzt der Build ein. Jede Version wird nur als Ganzes gewechselt. Bei einer neuen Datenbankversion `SCHEMA_VERSION` in `lib/db.ts` mitziehen.
 - **PDF** entsteht über die Druckansicht des Browsers.

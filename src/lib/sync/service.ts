@@ -111,7 +111,7 @@ export async function syncNow(options: Options = {}): Promise<void> {
     } else if (outcome.status === 'changed') {
       publish('waiting', 'Während des Abgleichs wurde weitergearbeitet. Er wird gleich wiederholt.')
       schedule(5000)
-    } else if (outcome.status === 'newer') publish('update', 'Die Daten in der Cloud stammen von einer neueren Version. Bitte die App neu laden, um sie zu aktualisieren. Bis dahin wird nichts geschrieben.')
+    } else if (outcome.status === 'newer') publish('update', 'Die Daten in der Cloud stammen von einer neueren Version. Bitte die App aktualisieren. Bis dahin wird nichts geschrieben.')
     else if (outcome.status === 'decision') publish('decision', 'Vor dem nächsten Abgleich ist eine Entscheidung nötig.')
     else {
       attempt = 0

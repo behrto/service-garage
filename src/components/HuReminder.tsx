@@ -7,6 +7,7 @@ import { huTask } from '../lib/calc/hu'
 import { useData } from '../hooks/useData'
 import type { TaskState } from '../lib/calc/tasks'
 import { save } from '../lib/repo'
+import { useEditingLock } from '../lib/editing'
 
 export function HuReminder({ states }: { states: TaskState[] }) {
   const hu = states.find(s => s.task.key === 'hu')
@@ -16,6 +17,7 @@ export function HuReminder({ states }: { states: TaskState[] }) {
   const [date, setDate] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEditingLock(Boolean(mode))
   const suggested = (day: string) => day ? addMonths(day, 24).slice(0, 7) : ''
   function open(renew: boolean) {
     setMode(renew ? 'renew' : 'edit')

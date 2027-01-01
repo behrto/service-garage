@@ -80,7 +80,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readon
     <div ref={ref} className="no-print relative mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:flex">
       {pill && <span aria-hidden="true" className="tab-pill pointer-events-none absolute left-0 top-0 rounded-lg bg-accent transition-all duration-200 ease-out" style={pill} />}
       {tabs.map((t) => (
-        <button key={t} aria-pressed={t === value} onClick={() => onChange(t)} className={`relative cursor-pointer whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${t === value ? 'text-accent-fg' : 'text-muted hover:text-zinc-100'}`}>
+        <button key={t} aria-pressed={t === value} onClick={() => onChange(t)} className={`relative cursor-pointer whitespace-nowrap rounded-lg px-4 py-1.5 max-sm:min-h-11 text-sm font-medium transition-colors duration-200 ${t === value ? 'text-accent-fg' : 'text-muted hover:text-zinc-100'}`}>
           {t}
         </button>
       ))}

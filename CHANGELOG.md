@@ -1,5 +1,15 @@
 # Änderungen
 
+## Phase 3.3 – Offline-App, Erinnerungen und Kalenderexport
+
+- Die App startet nach dem ersten Laden auch offline. Neue Versionen werden erst nach „Jetzt aktualisieren“ übernommen; bloßes Neuladen genügt nicht mehr. Offene Formulare verhindern die Aktualisierung.
+- Hinweise zur Installation auf iPhone, iPad und Android.
+- Neue Seite „Erinnerungen“ für alle aktiven Fahrzeuge, mit Vorwarnzeit je Art, Stichtagen für den Reifenwechsel, Ausblenden und optionaler Dashboard-Kachel.
+- Systemhinweise auf Wunsch, nur solange die App geöffnet ist oder in den Vordergrund kommt; je Frist und Stufe einmal, mit Ruhezeit. Keine Push-Nachrichten.
+- Kalenderdatei (`.ics`) mit ganztägigen Terminen.
+- Schutz: Die App startet nicht mehr auf einer Datenbank, die eine neuere Version angelegt hat.
+- Datenmodell: keine neue Datenbankversion. Neues optionales Einstellungsfeld `reminders`; Backup bleibt Version 1, Abgleichformat bleibt 1. Ältere Stände behalten das Feld.
+
 ## Phase 3.1 – Synchronisierung über den eigenen Cloud-Speicher
 
 - Neuer Abschnitt „Geräte abgleichen“ in den Einstellungen. Es gibt keinen eigenen Server; die lokale Nutzung ohne Konto bleibt unverändert.
